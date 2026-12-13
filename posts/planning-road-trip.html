@@ -23,10 +23,10 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.65;
-      padding: 24px 16px 48px;
+      padding: 24px 16px 56px;
     }
     .article {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
     }
     .back-link {
@@ -63,6 +63,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
+      margin-bottom: 22px;
     }
     .app-toolbar {
       display: flex;
@@ -138,6 +139,13 @@
       border-radius: 4px;
       white-space: nowrap;
     }
+    .park-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.72rem;
+      color: var(--accent-2);
+      font-weight: 600;
+    }
     .stop-notes { font-size: 0.82rem; color: #cbd5e1; margin-top: 4px; }
     #map { width: 100%; height: 100%; min-height: 540px; background: #cbd5e1; }
     body.dark-tiles #map .leaflet-tile-pane {
@@ -157,6 +165,57 @@
       font-size: 0.75rem;
       box-shadow: 0 2px 6px rgba(0,0,0,0.45);
     }
+
+    /* National Park Preplanning & Related Links Section */
+    .planning-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+    }
+    .planning-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .planning-head h2 { font-size: 1.2rem; }
+    .planning-head span { font-size: 0.84rem; color: var(--muted); }
+    .park-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .park-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .park-card-title { font-size: 1rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+    .park-detail { font-size: 0.83rem; color: #cbd5e1; margin-bottom: 6px; }
+    .park-detail strong { color: var(--text); }
+    .park-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .park-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .park-links a:hover { text-decoration: underline; }
+
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -202,7 +261,7 @@
           Family visiting wanting to do a road trip or something — this is preplanning ideas and rough route options before locking anything in.
         </p>
         <p>
-          Try out the map app below to test 2-week route ideas, switch units, simulate a drive, or edit stops. As plans take shape or new posts are written, add a new file in <code>posts/</code> and list it in <code>posts.json</code>.
+          At minimum, we have national park stops to plan ahead for: checking seasonal weather, where to buy park passes or timed-entry tickets, what the landscape looks like, and suggested hotels or gateway bases.
         </p>
       </header>
     </article>
@@ -212,9 +271,9 @@
         <h2>Plan with Gemini AI — Interactive 2-Week Route</h2>
         <div class="controls">
           <select id="routeSelect">
-            <option value="southwest">Southwest Canyons (14 Days)</option>
-            <option value="crosscountry">Coast-to-Coast (14 Days)</option>
-            <option value="pacific">Pacific Coast &amp; Cascades (14 Days)</option>
+            <option value="southwest">Southwest Canyons &amp; Parks (14 Days)</option>
+            <option value="crosscountry">Coast-to-Coast &amp; Parks (14 Days)</option>
+            <option value="pacific">Pacific Coast &amp; Parks (14 Days)</option>
           </select>
           <select id="tileSelect">
             <option value="light">OSM Light</option>
@@ -239,6 +298,14 @@
         <div id="map"></div>
       </div>
     </section>
+
+    <section class="planning-section" aria-label="National Park Preplanning & Related Links">
+      <div class="planning-head">
+        <h2>National Park Preplanning Checklist &amp; Links</h2>
+        <span>Updates automatically when you switch the 14-day route above</span>
+      </div>
+      <div id="parkCards" class="park-cards"></div>
+    </section>
   </div>
 
   <div id="editModal" class="modal-backdrop">
@@ -258,37 +325,178 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
-    const PRESETS = {
+    const PARK_GUIDES = {
       southwest: [
-        { day: 1, name: "Las Vegas, NV", lat: 36.1699, lng: -115.1398, notes: "Start loop, grab supplies, sunset walk." },
-        { day: 2, name: "Zion National Park, UT", lat: 37.2982, lng: -113.0263, notes: "Canyon Overlook and Virgin River." },
-        { day: 4, name: "Bryce Canyon, UT", lat: 37.5930, lng: -112.1871, notes: "Sunrise over the hoodoos." },
-        { day: 6, name: "Moab (Arches & Canyonlands), UT", lat: 38.5733, lng: -109.5498, notes: "Red rock arches and canyon rims." },
-        { day: 9, name: "Page & Horseshoe Bend, AZ", lat: 36.9147, lng: -111.4558, notes: "Colorado River overlook and slot canyons." },
-        { day: 11, name: "Grand Canyon South Rim, AZ", lat: 36.0544, lng: -112.1401, notes: "Rim trails and viewpoints." },
-        { day: 14, name: "Las Vegas Return, NV", lat: 36.1699, lng: -115.1398, notes: "Wrap up the 2-week loop." }
+        {
+          name: "Zion National Park, UT",
+          lookLike: "Towering Navajo sandstone canyon walls, narrow slot gorges, and lush cottonwood riverbanks.",
+          weatherPlan: "Hot desert canyons in summer; mild spring/fall shoulder seasons; watch for flash-flood forecasts in narrows.",
+          hotels: "Springdale gateway hotels & lodges, or St. George for broader family hotel options.",
+          npsUrl: "https://www.nps.gov/zion/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/slc/",
+          hotelsUrl: "https://www.nps.gov/zion/planyourvisit/eatingsleeping.htm"
+        },
+        {
+          name: "Bryce Canyon National Park, UT",
+          lookLike: "Amphitheaters filled with thousands of orange and white hoodoo rock spires along a high plateau.",
+          weatherPlan: "Higher elevation (~8,000–9,000 ft) means crisp mornings, cool nights, and snow/ice in colder months.",
+          hotels: "Bryce Canyon City lodges/motels or Tropic/Panguitch family-friendly stays.",
+          npsUrl: "https://www.nps.gov/brca/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/slc/",
+          hotelsUrl: "https://www.nps.gov/brca/planyourvisit/eatingsleeping.htm"
+        },
+        {
+          name: "Arches & Canyonlands (Moab), UT",
+          lookLike: "Natural red-rock arches, balanced boulders, slickrock domes, and sweeping deep desert canyon overlooks.",
+          weatherPlan: "Warm-to-hot high desert days and big temperature swings; start early for shade and clear skies.",
+          hotels: "Moab town hotels, vacation rentals, or Green River for budget/overflow stays.",
+          npsUrl: "https://www.nps.gov/arch/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/gjt/",
+          hotelsUrl: "https://www.nps.gov/arch/planyourvisit/eatingsleeping.htm"
+        },
+        {
+          name: "Grand Canyon South Rim, AZ",
+          lookLike: "Vast mile-deep layered gorge stretching across the Colorado Plateau with panoramic rim viewpoints.",
+          weatherPlan: "South Rim sits around 7,000 ft—cooler and breezier than the inner canyon; pack layers year-round.",
+          hotels: "Grand Canyon Village historic lodges (book early) or Tusayan / Williams gateway hotels.",
+          npsUrl: "https://www.nps.gov/grca/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/fgz/",
+          hotelsUrl: "https://www.nps.gov/grca/planyourvisit/where-to-stay.htm"
+        }
       ],
       crosscountry: [
-        { day: 1, name: "Chicago, IL", lat: 41.8781, lng: -87.6298, notes: "Start on Route 66." },
-        { day: 3, name: "St. Louis, MO", lat: 38.6270, lng: -90.1994, notes: "Gateway Arch and riverfront." },
-        { day: 6, name: "Denver, CO", lat: 39.7392, lng: -104.9903, notes: "Front Range and mountain drive." },
-        { day: 9, name: "Santa Fe, NM", lat: 35.6870, lng: -105.9378, notes: "High desert culture and food." },
-        { day: 12, name: "Joshua Tree, CA", lat: 33.8734, lng: -115.9010, notes: "Desert boulders and Joshua trees." },
-        { day: 14, name: "Santa Monica, CA", lat: 34.0092, lng: -118.4976, notes: "Pacific coast finish." }
+        {
+          name: "Rocky Mountain National Park, CO",
+          lookLike: "Jagged granite peaks, subalpine pine forests, alpine lakes, and high-altitude tundra drives.",
+          weatherPlan: "Rapid mountain weather changes and afternoon thunderstorms in summer; check high-road snow status.",
+          hotels: "Estes Park on the east side or Grand Lake on the west side.",
+          npsUrl: "https://www.nps.gov/romo/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/bou/",
+          hotelsUrl: "https://www.nps.gov/romo/planyourvisit/wheretostay.htm"
+        },
+        {
+          name: "Grand Canyon National Park, AZ",
+          lookLike: "Monumental red-and-buff cliff bands carved by the Colorado River with wide rim overlooks.",
+          weatherPlan: "Pleasant rim temperatures in spring/fall; carry extra water and sun protection for any rim walks.",
+          hotels: "South Rim lodges or Tusayan / Flagstaff family hotels.",
+          npsUrl: "https://www.nps.gov/grca/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/fgz/",
+          hotelsUrl: "https://www.nps.gov/grca/planyourvisit/where-to-stay.htm"
+        },
+        {
+          name: "Joshua Tree National Park, CA",
+          lookLike: "Twisted Joshua trees, giant monzogranite boulder piles, and desert scrub where Mojave meets Colorado Desert.",
+          weatherPlan: "Hot in mid-summer; comfortable in spring and fall; chilly desert nights year-round.",
+          hotels: "Twentynine Palms, Joshua Tree village, or Palm Springs for resort/family hotels.",
+          npsUrl: "https://www.nps.gov/jotr/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/vef/",
+          hotelsUrl: "https://www.nps.gov/jotr/planyourvisit/where-to-stay.htm"
+        }
       ],
       pacific: [
-        { day: 1, name: "Seattle, WA", lat: 47.6062, lng: -122.3321, notes: "Puget Sound launch point." },
-        { day: 3, name: "Olympic National Park, WA", lat: 47.8021, lng: -123.6044, notes: "Rainforest and coastal sea stacks." },
-        { day: 5, name: "Cannon Beach, OR", lat: 45.8918, lng: -123.9615, notes: "Oregon coast highway." },
-        { day: 8, name: "Crater Lake, OR", lat: 42.9446, lng: -122.1090, notes: "Deep volcanic lake rim drive." },
-        { day: 10, name: "Redwood NP, CA", lat: 41.2132, lng: -124.0046, notes: "Tall coastal redwoods." },
-        { day: 12, name: "Big Sur, CA", lat: 36.3714, lng: -121.9017, notes: "Coastal cliffs along Highway 1." },
-        { day: 14, name: "San Francisco, CA", lat: 37.8199, lng: -122.4783, notes: "Golden Gate finish." }
+        {
+          name: "Olympic National Park, WA",
+          lookLike: "Moss-draped temperate rainforests, rugged rocky Pacific beaches, and glaciated mountain peaks.",
+          weatherPlan: "Frequent coastal mist, rain showers, and cool ocean breezes; bring waterproof shells and layers.",
+          hotels: "Port Angeles, Forks, or Lake Quinault lodges and family motels.",
+          npsUrl: "https://www.nps.gov/olym/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/sew/",
+          hotelsUrl: "https://www.nps.gov/olym/planyourvisit/where-to-stay.htm"
+        },
+        {
+          name: "Crater Lake National Park, OR",
+          lookLike: "Deep, intensely blue caldera lake surrounded by steep volcanic cliffs and evergreen slopes.",
+          weatherPlan: "High-elevation (~6,170 ft) weather with lingering snow into early summer and crisp clear skies.",
+          hotels: "Crater Lake Lodge / Mazama Village (seasonal) or Klamath Falls / Prospect nearby.",
+          npsUrl: "https://www.nps.gov/crla/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/mfr/",
+          hotelsUrl: "https://www.nps.gov/crla/planyourvisit/where-to-stay.htm"
+        },
+        {
+          name: "Redwood National & State Parks, CA",
+          lookLike: "Soaring old-growth coast redwoods, fern-lined ravines, and fog-kissed northern California bluffs.",
+          weatherPlan: "Cool, damp marine layer and coastal fog; ideal for shaded forest walks when inland areas are warm.",
+          hotels: "Crescent City or Trinidad coastal inns, motels, and family stays.",
+          npsUrl: "https://www.nps.gov/redw/",
+          ticketsUrl: "https://www.recreation.gov/",
+          weatherUrl: "https://www.weather.gov/eka/",
+          hotelsUrl: "https://www.nps.gov/redw/planyourvisit/where-to-stay.htm"
+        }
       ]
     };
 
+    const PRESETS = {
+      southwest: [
+        { day: 1, name: "Las Vegas, NV", isPark: false, notes: "Arrive, pick up rental car, stock road snacks and water." },
+        { day: 2, name: "Zion National Park, UT", isPark: true, lat: 37.2982, lng: -113.0263, notes: "Canyon Overlook and scenic canyon drive." },
+        { day: 4, name: "Bryce Canyon National Park, UT", isPark: true, lat: 37.5930, lng: -112.1871, notes: "Hoodoo viewpoints and rim walk." },
+        { day: 6, name: "Arches & Canyonlands (Moab), UT", isPark: true, lat: 38.5733, lng: -109.5498, notes: "Red rock arches and canyon overlooks." },
+        { day: 9, name: "Page & Horseshoe Bend, AZ", isPark: false, notes: "Colorado River bend overlook and Lake Powell area." },
+        { day: 11, name: "Grand Canyon South Rim, AZ", isPark: true, lat: 36.0544, lng: -112.1401, notes: "South Rim viewpoints and rim trail." },
+        { day: 14, name: "Las Vegas Return, NV", isPark: false, notes: "Return loop and wrap up the 2-week trip." }
+      ],
+      crosscountry: [
+        { day: 1, name: "Chicago, IL", isPark: false, notes: "Start point for cross-country drive." },
+        { day: 3, name: "St. Louis, MO", isPark: false, notes: "Riverfront stop and stretch break." },
+        { day: 6, name: "Rocky Mountain National Park, CO", isPark: true, lat: 40.3428, lng: -105.6836, notes: "Alpine scenery and mountain passes." },
+        { day: 9, name: "Santa Fe, NM", isPark: false, notes: "High desert stop and local food." },
+        { day: 11, name: "Grand Canyon National Park, AZ", isPark: true, lat: 36.0544, lng: -112.1401, notes: "Rim views on the western leg." },
+        { day: 12, name: "Joshua Tree National Park, CA", isPark: true, lat: 33.8734, lng: -115.9010, notes: "Desert boulders and Joshua trees." },
+        { day: 14, name: "Santa Monica, CA", isPark: false, notes: "Pacific coast finish." }
+      ],
+      pacific: [
+        { day: 1, name: "Seattle, WA", isPark: false, notes: "Launch point in the Pacific Northwest." },
+        { day: 3, name: "Olympic National Park, WA", isPark: true, lat: 47.8021, lng: -123.6044, notes: "Rainforest, mountains, and coast." },
+        { day: 5, name: "Cannon Beach, OR", isPark: false, notes: "Oregon coast stop along US-101." },
+        { day: 8, name: "Crater Lake National Park, OR", isPark: true, lat: 42.9446, lng: -122.1090, notes: "Volcanic caldera lake and Rim Drive." },
+        { day: 10, name: "Redwood National & State Parks, CA", isPark: true, lat: 41.2132, lng: -124.0046, notes: "Tall redwoods and coastal trails." },
+        { day: 12, name: "Big Sur, CA", isPark: false, notes: "Coastal highway cliffs." },
+        { day: 14, name: "San Francisco, CA", isPark: false, notes: "End of the 2-week route." }
+      ]
+    };
+
+    const STOP_COORDS = {
+      "Las Vegas, NV": [36.1699, -115.1398],
+      "Zion National Park, UT": [37.2982, -113.0263],
+      "Bryce Canyon National Park, UT": [37.5930, -112.1871],
+      "Arches & Canyonlands (Moab), UT": [38.5733, -109.5498],
+      "Page & Horseshoe Bend, AZ": [36.9147, -111.4558],
+      "Grand Canyon South Rim, AZ": [36.0544, -112.1401],
+      "Las Vegas Return, NV": [36.1699, -115.1398],
+      "Chicago, IL": [41.8781, -87.6298],
+      "St. Louis, MO": [38.6270, -90.1994],
+      "Rocky Mountain National Park, CO": [40.3428, -105.6836],
+      "Santa Fe, NM": [35.6870, -105.9378],
+      "Grand Canyon National Park, AZ": [36.0544, -112.1401],
+      "Joshua Tree National Park, CA": [33.8734, -115.9010],
+      "Santa Monica, CA": [34.0092, -118.4976],
+      "Seattle, WA": [47.6062, -122.3321],
+      "Olympic National Park, WA": [47.8021, -123.6044],
+      "Cannon Beach, OR": [45.8918, -123.9615],
+      "Crater Lake National Park, OR": [42.9446, -122.1090],
+      "Redwood National & State Parks, CA": [41.2132, -124.0046],
+      "Big Sur, CA": [36.3714, -121.9017],
+      "San Francisco, CA": [37.8199, -122.4783]
+    };
+
+    function normalizeStops(presetKey) {
+      return PRESETS[presetKey].map(s => {
+        const c = (s.lat && s.lng) ? [s.lat, s.lng] : (STOP_COORDS[s.name] || [39.8283, -98.5795]);
+        return { day: s.day, name: s.name, isPark: Boolean(s.isPark), lat: c[0], lng: c[1], notes: s.notes || "" };
+      });
+    }
+
     let currentPreset = "southwest";
-    let stops = JSON.parse(localStorage.getItem("roadtrip_plan_stops")) || JSON.parse(JSON.stringify(PRESETS[currentPreset]));
+    let stops = JSON.parse(localStorage.getItem("roadtrip_plan_stops_v2")) || normalizeStops(currentPreset);
     let useKm = false;
     let simTimer = null;
     let routeCoords = [];
@@ -327,11 +535,12 @@
     function renderList() {
       const el = document.getElementById("stopsList");
       el.innerHTML = "";
-      stops.forEach((s, i) => {
+      stops.forEach((s) => {
         const div = document.createElement("div");
         div.className = "stop-item";
         div.innerHTML = `
           <div class="stop-top"><span>${s.name}</span><span class="day-tag">Day ${s.day}</span></div>
+          ${s.isPark ? '<div class="park-tag">National Park Stop — plan ahead</div>' : ''}
           <div class="stop-notes">${s.notes || ""}</div>
         `;
         div.onclick = () => {
@@ -343,6 +552,27 @@
         };
         el.appendChild(div);
       });
+    }
+
+    function renderParkGuides() {
+      const container = document.getElementById("parkCards");
+      const parks = PARK_GUIDES[currentPreset] || [];
+      container.innerHTML = parks.map(p => `
+        <div class="park-card">
+          <div>
+            <div class="park-card-title">${p.name}</div>
+            <div class="park-detail"><strong>What it looks like:</strong> ${p.lookLike}</div>
+            <div class="park-detail"><strong>Weather &amp; season prep:</strong> ${p.weatherPlan}</div>
+            <div class="park-detail"><strong>Suggested hotels / bases:</strong> ${p.hotels}</div>
+          </div>
+          <div class="park-links">
+            <a href="${p.weatherUrl}" target="_blank" rel="noopener">Weather</a>
+            <a href="${p.ticketsUrl}" target="_blank" rel="noopener">Tickets &amp; Passes</a>
+            <a href="${p.npsUrl}" target="_blank" rel="noopener">Park Info &amp; Look</a>
+            <a href="${p.hotelsUrl}" target="_blank" rel="noopener">Hotels &amp; Lodging</a>
+          </div>
+        </div>
+      `).join("");
     }
 
     async function draw() {
@@ -389,9 +619,10 @@
 
     document.getElementById("routeSelect").onchange = e => {
       currentPreset = e.target.value;
-      stops = JSON.parse(JSON.stringify(PRESETS[currentPreset]));
-      localStorage.setItem("roadtrip_plan_stops", JSON.stringify(stops));
+      stops = normalizeStops(currentPreset);
+      localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       renderList();
+      renderParkGuides();
       draw();
     };
 
@@ -462,7 +693,7 @@
     }
     function addRow() {
       const last = stops[stops.length - 1] || { day: 1, lat: 39.8, lng: -98.5 };
-      stops.push({ day: Math.min(14, Number(last.day) + 1), name: "New Stop", lat: Number((last.lat + 1).toFixed(4)), lng: Number((last.lng - 1).toFixed(4)), notes: "" });
+      stops.push({ day: Math.min(14, Number(last.day) + 1), name: "New Stop", isPark: false, lat: Number((last.lat + 1).toFixed(4)), lng: Number((last.lng - 1).toFixed(4)), notes: "" });
       renderEdit();
     }
     function delRow(i) {
@@ -476,20 +707,21 @@
         const f = inp.dataset.f;
         stops[i][f] = f === "name" ? inp.value : Number(inp.value);
       });
-      localStorage.setItem("roadtrip_plan_stops", JSON.stringify(stops));
+      localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       closeModal();
       renderList();
       draw();
     }
     function resetPreset() {
-      stops = JSON.parse(JSON.stringify(PRESETS[currentPreset]));
-      localStorage.setItem("roadtrip_plan_stops", JSON.stringify(stops));
+      stops = normalizeStops(currentPreset);
+      localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       renderEdit();
       renderList();
       draw();
     }
 
     renderList();
+    renderParkGuides();
     draw();
   </script>
 </body>
