@@ -366,6 +366,16 @@
           ticketsUrl: "https://www.recreation.gov/",
           weatherUrl: "https://www.weather.gov/fgz/",
           hotelsUrl: "https://www.nps.gov/grca/planyourvisit/lodging.htm"
+        },
+        {
+          name: "SpaceX Vandenberg SFB Launch Area (Lompoc / Central Coast), CA",
+          lookLike: "Coastal bluffs and beaches along the Pacific with polar Falcon 9 launches and potential twilight exhaust plumes.",
+          weatherPlan: "Cool ocean air and marine layer fog; launch windows can shift on short notice due to weather or range status.",
+          hotels: "Lompoc, Santa Maria, Buellton, or Santa Barbara nearby.",
+          npsUrl: "https://www.spacex.com/launches",
+          ticketsUrl: "https://www.spacelaunchschedule.com/viewing-locations/",
+          weatherUrl: "https://www.weather.gov/lox/",
+          hotelsUrl: "https://www.spacelaunchschedule.com/viewing-locations/"
         }
       ],
       crosscountry: [
@@ -398,6 +408,16 @@
           ticketsUrl: "https://www.recreation.gov/",
           weatherUrl: "https://www.weather.gov/vef/",
           hotelsUrl: "https://www.nps.gov/jotr/planyourvisit/where-to-stay.htm"
+        },
+        {
+          name: "SpaceX Vandenberg SFB Launch Area (Lompoc / Central Coast), CA",
+          lookLike: "Coastal bluffs and beaches along the Pacific with polar Falcon 9 launches and potential twilight exhaust plumes.",
+          weatherPlan: "Cool ocean air and marine layer fog; launch windows can shift on short notice due to weather or range status.",
+          hotels: "Lompoc, Santa Maria, Buellton, or Santa Barbara nearby.",
+          npsUrl: "https://www.spacex.com/launches",
+          ticketsUrl: "https://www.spacelaunchschedule.com/viewing-locations/",
+          weatherUrl: "https://www.weather.gov/lox/",
+          hotelsUrl: "https://www.spacelaunchschedule.com/viewing-locations/"
         }
       ],
       pacific: [
@@ -430,6 +450,16 @@
           ticketsUrl: "https://www.recreation.gov/",
           weatherUrl: "https://www.weather.gov/eka/",
           hotelsUrl: "https://www.nps.gov/redw/planyourvisit/where-to-stay.htm"
+        },
+        {
+          name: "SpaceX Vandenberg SFB Launch Area (Lompoc / Central Coast), CA",
+          lookLike: "Coastal bluffs and beaches along the Pacific with polar Falcon 9 launches and potential twilight exhaust plumes.",
+          weatherPlan: "Cool ocean air and marine layer fog; launch windows can shift on short notice due to weather or range status.",
+          hotels: "Lompoc, Santa Maria, Buellton, or Santa Barbara nearby.",
+          npsUrl: "https://www.spacex.com/launches",
+          ticketsUrl: "https://www.spacelaunchschedule.com/viewing-locations/",
+          weatherUrl: "https://www.weather.gov/lox/",
+          hotelsUrl: "https://www.spacelaunchschedule.com/viewing-locations/"
         }
       ]
     };
@@ -442,6 +472,7 @@
         { day: 6, name: "Arches & Canyonlands (Moab), UT", isPark: true, lat: 38.5733, lng: -109.5498, notes: "Red rock arches and canyon overlooks." },
         { day: 9, name: "Page & Horseshoe Bend, AZ", isPark: false, notes: "Colorado River bend overlook and Lake Powell area." },
         { day: 11, name: "Grand Canyon South Rim, AZ", isPark: true, lat: 36.0544, lng: -112.1401, notes: "South Rim viewpoints and rim trail." },
+        { day: 12, name: "SpaceX Vandenberg SFB Launch Area, CA", isPark: false, isSpaceX: true, lat: 34.6392, lng: -120.4579, notes: "Check SpaceX launch schedule, Lompoc/Surf Beach viewing options, and coastal weather." },
         { day: 14, name: "Las Vegas Return, NV", isPark: false, notes: "Return loop and wrap up the 2-week trip." }
       ],
       crosscountry: [
@@ -451,6 +482,7 @@
         { day: 9, name: "Santa Fe, NM", isPark: false, notes: "High desert stop and local food." },
         { day: 11, name: "Grand Canyon National Park, AZ", isPark: true, lat: 36.0544, lng: -112.1401, notes: "Rim views on the western leg." },
         { day: 12, name: "Joshua Tree National Park, CA", isPark: true, lat: 33.8734, lng: -115.9010, notes: "Desert boulders and Joshua trees." },
+        { day: 13, name: "SpaceX Vandenberg Launch Coast, CA", isPark: false, isSpaceX: true, lat: 34.6392, lng: -120.4579, notes: "Optional SpaceX Falcon 9 launch viewing stop near Lompoc/Santa Barbara on the way west." },
         { day: 14, name: "Santa Monica, CA", isPark: false, notes: "Pacific coast finish." }
       ],
       pacific: [
@@ -460,6 +492,7 @@
         { day: 8, name: "Crater Lake National Park, OR", isPark: true, lat: 42.9446, lng: -122.1090, notes: "Volcanic caldera lake and Rim Drive." },
         { day: 10, name: "Redwood National & State Parks, CA", isPark: true, lat: 41.2132, lng: -124.0046, notes: "Tall redwoods and coastal trails." },
         { day: 12, name: "Big Sur, CA", isPark: false, notes: "Coastal highway cliffs." },
+        { day: 13, name: "SpaceX Vandenberg Launch Coast, CA", isPark: false, isSpaceX: true, lat: 34.6392, lng: -120.4579, notes: "Watch for SpaceX launch windows near Vandenberg SFB along the central California coast." },
         { day: 14, name: "San Francisco, CA", isPark: false, notes: "End of the 2-week route." }
       ]
     };
@@ -485,7 +518,9 @@
       "Crater Lake National Park, OR": [42.9446, -122.1090],
       "Redwood National & State Parks, CA": [41.2132, -124.0046],
       "Big Sur, CA": [36.3714, -121.9017],
-      "San Francisco, CA": [37.8199, -122.4783]
+      "San Francisco, CA": [37.8199, -122.4783],
+      "SpaceX Vandenberg SFB Launch Area, CA": [34.6392, -120.4579],
+      "SpaceX Vandenberg Launch Coast, CA": [34.6392, -120.4579]
     };
 
     function normalizeStops(presetKey) {
@@ -540,7 +575,7 @@
         div.className = "stop-item";
         div.innerHTML = `
           <div class="stop-top"><span>${s.name}</span><span class="day-tag">Day ${s.day}</span></div>
-          ${s.isPark ? '<div class="park-tag">National Park Stop — plan ahead</div>' : ''}
+          ${s.isPark ? '<div class="park-tag">National Park Stop — plan ahead</div>' : ''}${s.isSpaceX ? '<div class="park-tag">SpaceX Launch Stop — check window &amp; viewing</div>' : ''}
           <div class="stop-notes">${s.notes || ""}</div>
         `;
         div.onclick = () => {
@@ -567,8 +602,8 @@
           </div>
           <div class="park-links">
             <a href="${p.weatherUrl}" target="_blank" rel="noopener">Weather</a>
-            <a href="${p.ticketsUrl}" target="_blank" rel="noopener">Tickets &amp; Passes</a>
-            <a href="${p.npsUrl}" target="_blank" rel="noopener">Park Info &amp; Look</a>
+            <a href="${p.ticketsUrl}" target="_blank" rel="noopener">Tickets &amp; Viewing</a>
+            <a href="${p.npsUrl}" target="_blank" rel="noopener">Official Info &amp; Look</a>
             <a href="${p.hotelsUrl}" target="_blank" rel="noopener">Hotels &amp; Lodging</a>
           </div>
         </div>
