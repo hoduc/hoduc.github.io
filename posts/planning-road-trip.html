@@ -317,6 +317,9 @@
     }
 
     /* Tourist & Family Preplanning Checklist Section */
+    #checklist-section {
+      scroll-margin-top: 24px;
+    }
     .checklist-section {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -558,7 +561,7 @@
       <div id="parkCards" class="park-cards" style="display:none;"></div>
     </section>
 
-    <section class="checklist-section" aria-label="Visiting Family Tourist Preplanning Checklist">
+    <section id="checklist-section" class="checklist-section" aria-label="Visiting Family Tourist Preplanning Checklist">
       <div class="checklist-head">
         <h2>Visiting Family Preplanning Checklist (Visa, Cards, Flights &amp; Pacing)</h2>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1259,11 +1262,20 @@
       updateLogistics();
     }
 
+    function scrollToHashIfNeeded() {
+      if (location.hash === "#checklist-section") {
+        const target = document.getElementById("checklist-section");
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+    window.addEventListener("hashchange", scrollToHashIfNeeded);
+
     renderList();
     renderParkGuides();
     renderChecklist();
     initLogistics();
     draw();
+    requestAnimationFrame(() => setTimeout(scrollToHashIfNeeded, 80));
   </script>
 </body>
 </html>
