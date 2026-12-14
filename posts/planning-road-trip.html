@@ -216,6 +216,154 @@
     }
     .park-links a:hover { text-decoration: underline; }
 
+
+    /* Flight, Arrival & Car Logistics Strip */
+    .logistics-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .logistics-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .logistics-head h2 { font-size: 1.05rem; font-weight: 700; }
+    .logistics-head span { font-size: 0.8rem; color: var(--muted); }
+    .logistics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .field-group input, .field-group select {
+      width: 100%;
+    }
+    .logistics-note {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    /* Drive-time leg badge & long-drive warning */
+    .leg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .warn-pill {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-weight: 600;
+      font-size: 0.72rem;
+    }
+
+    /* Tourist & Family Preplanning Checklist Section */
+    .checklist-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      margin-top: 22px;
+    }
+    .checklist-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .checklist-head h2 { font-size: 1.2rem; }
+    .progress-pill {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .check-cat {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .check-cat h3 {
+      font-size: 0.96rem;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin-bottom: 9px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .check-item:last-child { margin-bottom: 0; }
+    .check-item input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .check-item.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .check-links {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      font-size: 0.8rem;
+    }
+    .check-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .check-links a:hover { text-decoration: underline; }
+
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -266,6 +414,39 @@
       </header>
     </article>
 
+    <section class="logistics-box" aria-label="Flight, Arrival & Rental Car Preplanning">
+      <div class="logistics-head">
+        <h2>Flight, Arrival &amp; Car Logistics (Saved in Browser)</h2>
+        <span>Track open-jaw flights, jet-lag buffer day, and suitcase space</span>
+      </div>
+      <div class="logistics-grid">
+        <div class="field-group">
+          <label for="arrAirport">Arrival Airport (Day 1)</label>
+          <input id="arrAirport" type="text" placeholder="e.g., LAS / SEA / ORD" />
+        </div>
+        <div class="field-group">
+          <label for="depAirport">Departure Airport (Day 14)</label>
+          <input id="depAirport" type="text" placeholder="e.g., LAS / SFO / LAX" />
+        </div>
+        <div class="field-group">
+          <label for="jetLagBuffer">Jet-Lag Buffer on Day 1</label>
+          <select id="jetLagBuffer">
+            <option value="yes">Yes — Short drive / rest day</option>
+            <option value="no">No — Driving right after landing</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="luggageCar">Passengers &amp; Luggage Fit</label>
+          <select id="luggageCar">
+            <option value="suv">4–5 pax + 4+ large bags (Full-Size SUV / Minivan)</option>
+            <option value="mid">3–4 pax + 2–3 bags (Midsize SUV)</option>
+            <option value="sedan">2 pax + 2 bags (Sedan)</option>
+          </select>
+        </div>
+      </div>
+      <div id="logisticsTip" class="logistics-note"></div>
+    </section>
+
     <section class="app-box" aria-label="Interactive Road Trip Map">
       <div class="app-toolbar">
         <h2>Plan with Gemini AI — Interactive 2-Week Route</h2>
@@ -301,10 +482,21 @@
 
     <section class="planning-section" aria-label="National Park Preplanning & Related Links">
       <div class="planning-head">
-        <h2>National Park Preplanning Checklist &amp; Links</h2>
+        <h2>National Park &amp; Launch Stop Preplanning Links</h2>
         <span>Updates automatically when you switch the 14-day route above</span>
       </div>
       <div id="parkCards" class="park-cards"></div>
+    </section>
+
+    <section class="checklist-section" aria-label="Visiting Family Tourist Preplanning Checklist">
+      <div class="checklist-head">
+        <h2>Visiting Family Preplanning Checklist (Visa, Cards, Flights &amp; Pacing)</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="checkProgress" class="progress-pill">0 / 12 Completed</span>
+          <button type="button" onclick="resetChecklist()">Reset Checks</button>
+        </div>
+      </div>
+      <div id="checklistGrid" class="checklist-grid"></div>
     </section>
   </div>
 
@@ -570,12 +762,22 @@
     function renderList() {
       const el = document.getElementById("stopsList");
       el.innerHTML = "";
-      stops.forEach((s) => {
+      stops.forEach((s, idx) => {
+        let legHtml = '<div class="leg-meta">Starting point (Day ' + s.day + ')</div>';
+        if (idx > 0) {
+          const legMi = distMiles(stops[idx - 1], s) * 1.18;
+          const estHrs = legMi / 55;
+          const warnHtml = estHrs > 4.5
+            ? `<span class="warn-pill">Long drive (~${estHrs.toFixed(1)}h) — consider splitting</span>`
+            : "";
+          legHtml = `<div class="leg-meta"><span>Leg: ~${fmt(legMi)} (~${estHrs.toFixed(1)}h drive)</span>${warnHtml}</div>`;
+        }
         const div = document.createElement("div");
         div.className = "stop-item";
         div.innerHTML = `
           <div class="stop-top"><span>${s.name}</span><span class="day-tag">Day ${s.day}</span></div>
           ${s.isPark ? '<div class="park-tag">National Park Stop — plan ahead</div>' : ''}${s.isSpaceX ? '<div class="park-tag">SpaceX Launch Stop — check window &amp; viewing</div>' : ''}
+          ${legHtml}
           <div class="stop-notes">${s.notes || ""}</div>
         `;
         div.onclick = () => {
@@ -755,8 +957,149 @@
       draw();
     }
 
+
+    const CHECKLIST_CATEGORIES = [
+      {
+        title: "1. Visa, Passport & Entry",
+        items: [
+          { id: "chk-visa", text: "Confirm ESTA (Visa Waiver) or B-2 tourist visa approval well ahead of flights." },
+          { id: "chk-passport", text: "Verify every passport has 6+ months validity beyond departure date." },
+          { id: "chk-insurance", text: "Buy visitor travel & emergency medical insurance covering US healthcare." },
+          { id: "chk-customs", text: "Review US CBP rules (no fresh fruit/meat/seeds; declare cash over $10,000)." }
+        ],
+        links: [
+          { label: "Official ESTA Portal", url: "https://esta.cbp.dhs.gov/" },
+          { label: "US Visitor Visas", url: "https://travel.state.gov/content/travel/en/us-visas/tourism-visit/visitor.html" },
+          { label: "US Customs (CBP)", url: "https://www.cbp.gov/travel/international-visitors" }
+        ]
+      },
+      {
+        title: "2. Credit Cards, Driving & Data",
+        items: [
+          { id: "chk-cards", text: "Pack Visa/Mastercard credit cards with 0% foreign transaction fees (for hotel/car holds)." },
+          { id: "chk-gaszip", text: "Note: foreign cards often fail at gas pumps asking for a US 5-digit ZIP—pay inside or use US card." },
+          { id: "chk-idp", text: "Carry valid foreign driver's license + International Driving Permit (IDP) if not in English." },
+          { id: "chk-esim", text: "Activate US data eSIMs and download offline maps for national park dead zones." }
+        ],
+        links: [
+          { label: "Driving in the US (USA.gov)", url: "https://www.usa.gov/non-citizen-driving" }
+        ]
+      },
+      {
+        title: "3. Flights, Pacing & Park Passes",
+        items: [
+          { id: "chk-flights", text: "Compare open-jaw (multi-city) vs. round-trip flights + rental car drop fees." },
+          { id: "chk-jetlag", text: "Keep Day 1 light so family recovers from international jet lag and immigration lines." },
+          { id: "chk-parkpass", text: "Get the $80 America the Beautiful Annual Pass if visiting 3+ fee-charging national parks." },
+          { id: "chk-timed", text: "Check Recreation.gov for parks requiring timed-entry or shuttle reservations." }
+        ],
+        links: [
+          { label: "America the Beautiful Pass", url: "https://www.nps.gov/planyourvisit/passes.htm" },
+          { label: "Timed Entry (Recreation.gov)", url: "https://www.recreation.gov/" }
+        ]
+      }
+    ];
+
+    let checkedState = JSON.parse(localStorage.getItem("roadtrip_family_checks_v1") || "{}");
+
+    function renderChecklist() {
+      const grid = document.getElementById("checklistGrid");
+      let total = 0;
+      let done = 0;
+      grid.innerHTML = CHECKLIST_CATEGORIES.map(cat => {
+        const itemsHtml = cat.items.map(item => {
+          total++;
+          const isChecked = Boolean(checkedState[item.id]);
+          if (isChecked) done++;
+          return `
+            <label class="check-item ${isChecked ? "done" : ""}">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleCheck('${item.id}', this.checked)" />
+              <span>${item.text}</span>
+            </label>
+          `;
+        }).join("");
+        const linksHtml = (cat.links || []).map(l =>
+          `<a href="${l.url}" target="_blank" rel="noopener">${l.label} &nearr;</a>`
+        ).join("");
+        return `
+          <div class="check-cat">
+            <h3>${cat.title}</h3>
+            ${itemsHtml}
+            <div class="check-links">${linksHtml}</div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("checkProgress").textContent = `${done} / ${total} Completed`;
+    }
+
+    function toggleCheck(id, val) {
+      checkedState[id] = val;
+      localStorage.setItem("roadtrip_family_checks_v1", JSON.stringify(checkedState));
+      renderChecklist();
+    }
+
+    function resetChecklist() {
+      checkedState = {};
+      localStorage.setItem("roadtrip_family_checks_v1", JSON.stringify(checkedState));
+      renderChecklist();
+    }
+
+    function initLogistics() {
+      const defaultsByPreset = {
+        southwest: { arr: "Las Vegas (LAS)", dep: "Las Vegas (LAS)" },
+        crosscountry: { arr: "Chicago (ORD)", dep: "Los Angeles (LAX)" },
+        pacific: { arr: "Seattle (SEA)", dep: "San Francisco (SFO)" }
+      };
+      const saved = JSON.parse(localStorage.getItem("roadtrip_logistics_v1") || "null") || {
+        arr: defaultsByPreset[currentPreset].arr,
+        dep: defaultsByPreset[currentPreset].dep,
+        buffer: "yes",
+        car: "suv"
+      };
+
+      const arrEl = document.getElementById("arrAirport");
+      const depEl = document.getElementById("depAirport");
+      const bufEl = document.getElementById("jetLagBuffer");
+      const carEl = document.getElementById("luggageCar");
+
+      arrEl.value = saved.arr;
+      depEl.value = saved.dep;
+      bufEl.value = saved.buffer;
+      carEl.value = saved.car;
+
+      function updateLogistics() {
+        const state = {
+          arr: arrEl.value,
+          dep: depEl.value,
+          buffer: bufEl.value,
+          car: carEl.value
+        };
+        localStorage.setItem("roadtrip_logistics_v1", JSON.stringify(state));
+        const isOneWay = state.arr.trim().toLowerCase() !== state.dep.trim().toLowerCase();
+        const tips = [];
+        tips.push(isOneWay
+          ? "Open-jaw route: saves backtracking days; check one-way rental car drop fees."
+          : "Round-trip loop: avoids one-way rental drop fees and simplifies luggage storage.");
+        if (state.buffer === "no") {
+          tips.push("Warning: driving far right after an international flight increases jet-lag fatigue.");
+        }
+        if (state.car === "suv") {
+          tips.push("Full-size SUV/Minivan recommended so all suitcases stay hidden in the cargo area at park stops.");
+        }
+        document.getElementById("logisticsTip").textContent = tips.join(" ");
+      }
+
+      [arrEl, depEl, bufEl, carEl].forEach(el => {
+        el.addEventListener("input", updateLogistics);
+        el.addEventListener("change", updateLogistics);
+      });
+      updateLogistics();
+    }
+
     renderList();
     renderParkGuides();
+    renderChecklist();
+    initLogistics();
     draw();
   </script>
 </body>
