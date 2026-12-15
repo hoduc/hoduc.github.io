@@ -521,7 +521,7 @@
       header, .toolbar, #map, .side-pane, button, .modal-backdrop { display: none !important; }
       .app-grid { display: block !important; }
       .stops-col { max-height: none !important; border: none !important; }
-      .logistics-box, .app-box, .planning-section, .emergency-section, .checklist-section {
+      .logistics-box, .app-box, .planning-section, .budget-section, .emergency-section, .checklist-section {
         background: #fff !important;
         color: #111 !important;
         border: 1px solid #ccc !important;
@@ -530,6 +530,64 @@
       }
       .park-cards { display: grid !important; }
       input, select { border: 1px solid #999 !important; color: #111 !important; background: #fff !important; }
+    }
+
+
+    .budget-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-top: 18px;
+      scroll-margin-top: 24px;
+    }
+    .budget-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .budget-head h2 {
+      font-size: 1.15rem;
+      margin: 0;
+    }
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+    }
+    .budget-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .budget-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .budget-card .b-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .budget-card .b-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 3px;
+    }
+    .budget-card .b-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
     }
 
     .modal-backdrop {
@@ -678,6 +736,82 @@
             <button type="button" onclick="expandAllLinksFromPane()" style="width:100%;">Expand All Route Links Below</button>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <section id="budget-section" class="budget-section" aria-label="Trip Budget, Fuel & Park Cost Estimator">
+      <div class="budget-head">
+        <h2>Trip Budget, Fuel &amp; Park Cost Estimator</h2>
+        <span id="budgetRouteInfo" style="font-size:0.82rem;color:var(--muted);">Calculated live from active route miles</span>
+      </div>
+      <div class="budget-grid">
+        <div class="field-group">
+          <label for="budgetMpg">Vehicle Fuel Economy (MPG)</label>
+          <input id="budgetMpg" type="number" min="8" max="120" step="1" value="24" />
+        </div>
+        <div class="field-group">
+          <label for="budgetGasPrice">Avg. US Gas Price ($/gal)</label>
+          <input id="budgetGasPrice" type="number" min="1" max="15" step="0.05" value="4.15" />
+        </div>
+        <div class="field-group">
+          <label for="budgetRental">Rental Car + Insurance Total ($)</label>
+          <input id="budgetRental" type="number" min="0" step="25" value="1450" />
+        </div>
+        <div class="field-group">
+          <label for="budgetLodgingNight">Avg. Lodging per Night ($)</label>
+          <input id="budgetLodgingNight" type="number" min="0" step="10" value="185" />
+        </div>
+        <div class="field-group">
+          <label for="budgetParkPass">National Park Entry / Pass ($)</label>
+          <select id="budgetParkPass">
+            <option value="80" selected>$80 — America the Beautiful Annual Pass (all parks)</option>
+            <option value="140">$140 — Pay per-park gate fees (~4 parks @ $35)</option>
+            <option value="0">$0 — Already have pass / non-fee stops</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="budgetDailyFood">Food &amp; Activities per Day ($/day)</label>
+          <input id="budgetDailyFood" type="number" min="0" step="10" value="140" />
+        </div>
+        <div class="field-group">
+          <label for="budgetTravelers">Family Travelers (for per-person split)</label>
+          <input id="budgetTravelers" type="number" min="1" max="16" step="1" value="4" />
+        </div>
+        <div class="field-group">
+          <label for="budgetCurrency">Home Currency Code</label>
+          <input id="budgetCurrency" type="text" maxlength="6" value="EUR" placeholder="e.g., EUR, GBP, INR, JPY" />
+        </div>
+        <div class="field-group">
+          <label for="budgetFxRate">Exchange Rate (1 USD = X Home)</label>
+          <input id="budgetFxRate" type="number" min="0.0001" step="0.01" value="0.92" />
+        </div>
+      </div>
+      <div class="budget-summary">
+        <div class="budget-card">
+          <div class="b-label">Estimated Fuel</div>
+          <div class="b-val" id="bFuelUsd">$0</div>
+          <div class="b-sub" id="bFuelDetail">0 gal across 0 mi</div>
+        </div>
+        <div class="budget-card">
+          <div class="b-label">Lodging + Car + Parks</div>
+          <div class="b-val" id="bFixedUsd">$0</div>
+          <div class="b-sub" id="bFixedDetail">13 nights + rental + pass</div>
+        </div>
+        <div class="budget-card">
+          <div class="b-label">Food &amp; Activities</div>
+          <div class="b-val" id="bFoodUsd">$0</div>
+          <div class="b-sub" id="bFoodDetail">14 days</div>
+        </div>
+        <div class="budget-card">
+          <div class="b-label">Total Trip Estimate (USD)</div>
+          <div class="b-val" id="bTotalUsd">$0</div>
+          <div class="b-sub" id="bPerPersonUsd">$0 / person</div>
+        </div>
+        <div class="budget-card">
+          <div class="b-label" id="bHomeLabel">Total in Home Currency (EUR)</div>
+          <div class="b-val" id="bTotalHome">0 EUR</div>
+          <div class="b-sub" id="bPerPersonHome">0 EUR / person</div>
+        </div>
       </div>
     </section>
 
@@ -1343,8 +1477,10 @@
       }
 
       document.getElementById("statStops").textContent = stops.length;
+      window._latestRouteMiles = miles;
       document.getElementById("statDist").textContent = fmt(miles);
       document.getElementById("statDays").textContent = Math.max(...stops.map(s => Number(s.day) || 1));
+      if (typeof updateBudget === "function") updateBudget();
       map.fitBounds(L.latLngBounds(stops.map(s => [s.lat, s.lng])), { padding: [40, 40] });
     }
 
@@ -1649,6 +1785,7 @@
         preset: currentPreset,
         stops,
         logistics: JSON.parse(localStorage.getItem("roadtrip_logistics_v1") || "{}"),
+        budget: JSON.parse(localStorage.getItem("roadtrip_budget_v1") || "{}"),
         checklist: JSON.parse(localStorage.getItem("roadtrip_family_checklist_v1") || "{}"),
         emergency: JSON.parse(localStorage.getItem("roadtrip_emergency_v1") || "{}")
       };
@@ -1673,12 +1810,14 @@
             localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
           }
           if (data.logistics) localStorage.setItem("roadtrip_logistics_v1", JSON.stringify(data.logistics));
+          if (data.budget) localStorage.setItem("roadtrip_budget_v1", JSON.stringify(data.budget));
           if (data.checklist) {
             checkedState = data.checklist;
             localStorage.setItem("roadtrip_family_checklist_v1", JSON.stringify(checkedState));
           }
           if (data.emergency) localStorage.setItem("roadtrip_emergency_v1", JSON.stringify(data.emergency));
           initLogistics();
+          initBudget();
           initEmergencyCard();
           renderChecklist();
           renderList();
@@ -1691,8 +1830,98 @@
       reader.readAsText(file);
     }
 
+
+    function getTotalRouteMiles() {
+      if (typeof window._latestRouteMiles === "number" && window._latestRouteMiles > 0) {
+        return window._latestRouteMiles;
+      }
+      let total = 0;
+      for (let i = 1; i < stops.length; i++) {
+        total += distMiles(stops[i - 1], stops[i]) * 1.18;
+      }
+      return total;
+    }
+
+    function updateBudget() {
+      const mpgEl = document.getElementById("budgetMpg");
+      if (!mpgEl) return;
+      const state = {
+        mpg: Math.max(1, Number(mpgEl.value) || 24),
+        gasPrice: Math.max(0, Number(document.getElementById("budgetGasPrice").value) || 0),
+        rental: Math.max(0, Number(document.getElementById("budgetRental").value) || 0),
+        lodgingNight: Math.max(0, Number(document.getElementById("budgetLodgingNight").value) || 0),
+        parkPass: Math.max(0, Number(document.getElementById("budgetParkPass").value) || 0),
+        dailyFood: Math.max(0, Number(document.getElementById("budgetDailyFood").value) || 0),
+        travelers: Math.max(1, Math.round(Number(document.getElementById("budgetTravelers").value) || 4)),
+        currency: (document.getElementById("budgetCurrency").value || "EUR").trim().toUpperCase() || "EUR",
+        fxRate: Math.max(0.0001, Number(document.getElementById("budgetFxRate").value) || 1)
+      };
+      localStorage.setItem("roadtrip_budget_v1", JSON.stringify(state));
+
+      const miles = getTotalRouteMiles();
+      const totalDays = Math.max(1, Math.max(...stops.map(s => Number(s.day) || 1)));
+      const nights = Math.max(1, totalDays - 1);
+
+      const gallons = miles / state.mpg;
+      const fuelUsd = gallons * state.gasPrice;
+      const lodgingTotal = state.lodgingNight * nights;
+      const fixedUsd = lodgingTotal + state.rental + state.parkPass;
+      const foodUsd = state.dailyFood * totalDays;
+      const totalUsd = fuelUsd + fixedUsd + foodUsd;
+      const perPersonUsd = totalUsd / state.travelers;
+
+      const totalHome = totalUsd * state.fxRate;
+      const perPersonHome = perPersonUsd * state.fxRate;
+      const fmtMoney = v => "$" + Math.round(v).toLocaleString("en-US");
+      const fmtHome = v => Math.round(v).toLocaleString("en-US") + " " + state.currency;
+
+      document.getElementById("budgetRouteInfo").textContent =
+        `Live route: ~${Math.round(miles).toLocaleString("en-US")} mi · ${totalDays} days (${nights} nights) · ${state.travelers} travelers`;
+      document.getElementById("bFuelUsd").textContent = fmtMoney(fuelUsd);
+      document.getElementById("bFuelDetail").textContent = `${gallons.toFixed(1)} gal across ~${Math.round(miles).toLocaleString("en-US")} mi`;
+      document.getElementById("bFixedUsd").textContent = fmtMoney(fixedUsd);
+      document.getElementById("bFixedDetail").textContent = `${nights} nights ($${Math.round(lodgingTotal).toLocaleString("en-US")}) + car + parks`;
+      document.getElementById("bFoodUsd").textContent = fmtMoney(foodUsd);
+      document.getElementById("bFoodDetail").textContent = `${totalDays} days @ $${Math.round(state.dailyFood)}/day`;
+      document.getElementById("bTotalUsd").textContent = fmtMoney(totalUsd);
+      document.getElementById("bPerPersonUsd").textContent = `${fmtMoney(perPersonUsd)} / person`;
+      document.getElementById("bHomeLabel").textContent = `Total in Home Currency (${state.currency})`;
+      document.getElementById("bTotalHome").textContent = fmtHome(totalHome);
+      document.getElementById("bPerPersonHome").textContent = `${fmtHome(perPersonHome)} / person`;
+    }
+
+    function initBudget() {
+      const saved = JSON.parse(localStorage.getItem("roadtrip_budget_v1") || "null");
+      if (saved) {
+        if (saved.mpg != null) document.getElementById("budgetMpg").value = saved.mpg;
+        if (saved.gasPrice != null) document.getElementById("budgetGasPrice").value = saved.gasPrice;
+        if (saved.rental != null) document.getElementById("budgetRental").value = saved.rental;
+        if (saved.lodgingNight != null) document.getElementById("budgetLodgingNight").value = saved.lodgingNight;
+        if (saved.parkPass != null) document.getElementById("budgetParkPass").value = String(saved.parkPass);
+        if (saved.dailyFood != null) document.getElementById("budgetDailyFood").value = saved.dailyFood;
+        if (saved.travelers != null) document.getElementById("budgetTravelers").value = saved.travelers;
+        if (saved.currency) document.getElementById("budgetCurrency").value = saved.currency;
+        if (saved.fxRate != null) document.getElementById("budgetFxRate").value = saved.fxRate;
+      }
+      [
+        "budgetMpg", "budgetGasPrice", "budgetRental", "budgetLodgingNight",
+        "budgetParkPass", "budgetDailyFood", "budgetTravelers", "budgetCurrency", "budgetFxRate"
+      ].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("input", updateBudget);
+        el.addEventListener("change", updateBudget);
+      });
+      updateBudget();
+    }
+
     function scrollToHashIfNeeded() {
-      if (location.hash === "#checklist-section" || location.hash === "#emergency-section") {
+      if (
+        location.hash === "#checklist-section" ||
+        location.hash === "#emergency-section" ||
+        location.hash === "#budget-section" ||
+        location.hash === "#planningSection"
+      ) {
         const target = document.getElementById(location.hash.slice(1));
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
@@ -1703,6 +1932,7 @@
     renderParkGuides();
     renderChecklist();
     initLogistics();
+    initBudget();
     initEmergencyCard();
     draw();
     requestAnimationFrame(() => setTimeout(scrollToHashIfNeeded, 80));
