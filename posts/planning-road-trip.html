@@ -443,6 +443,95 @@
       font-weight: 600;
     }
 
+
+    .health-badge {
+      display: inline-block;
+      margin-top: 4px;
+      margin-left: 6px;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .offline-badge {
+      display: inline-block;
+      margin-top: 4px;
+      margin-left: 6px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .emergency-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-top: 18px;
+      scroll-margin-top: 24px;
+    }
+    .emergency-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .emergency-head h2 {
+      font-size: 1.15rem;
+      margin: 0;
+    }
+    .emergency-static {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .emerg-pill {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+    .emergency-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .backup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      header, .toolbar, #map, .side-pane, button, .modal-backdrop { display: none !important; }
+      .app-grid { display: block !important; }
+      .stops-col { max-height: none !important; border: none !important; }
+      .logistics-box, .app-box, .planning-section, .emergency-section, .checklist-section {
+        background: #fff !important;
+        color: #111 !important;
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+      }
+      .park-cards { display: grid !important; }
+      input, select { border: 1px solid #999 !important; color: #111 !important; background: #fff !important; }
+    }
+
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -613,6 +702,49 @@
       </div>
       <div id="checklistGrid" class="checklist-grid"></div>
     </section>
+
+    <section id="emergency-section" class="emergency-section" aria-label="Emergency, Health & Road-Side Quick-Card">
+      <div class="emergency-head">
+        <h2>Emergency, Health &amp; Road-Side Quick-Card</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="copyEmergencyCard()">Copy Emergency Card</button>
+          <button type="button" onclick="window.print()">Print / Save PDF</button>
+        </div>
+      </div>
+      <div class="emergency-static">
+        <div class="emerg-pill"><strong>US Police / Fire / Ambulance:</strong> 911 (works even without US SIM plan)</div>
+        <div class="emerg-pill"><strong>US Poison Control:</strong> 1-800-222-1222</div>
+        <div class="emerg-pill"><strong>Gas Pump Tip:</strong> If zip code fails on foreign card, pay inside with cashier</div>
+      </div>
+      <div class="emergency-grid">
+        <div class="field-group">
+          <label for="emergRoadside">Rental Car Roadside Assistance &amp; Agreement #</label>
+          <input id="emergRoadside" type="text" placeholder="e.g., Alamo 1-800-803-4444 · Res #123456" />
+        </div>
+        <div class="field-group">
+          <label for="emergInsurance">Travel Medical Insurance Hotline &amp; Policy #</label>
+          <input id="emergInsurance" type="text" placeholder="e.g., Allianz +1-800-xxx-xxxx · Policy #ABC" />
+        </div>
+        <div class="field-group">
+          <label for="emergLodging">Primary Hotel / Base Camp Address &amp; Phone</label>
+          <input id="emergLodging" type="text" placeholder="e.g., SpringHill Suites Springdale · (435) 555-0199" />
+        </div>
+        <div class="field-group">
+          <label for="emergEmbassy">Consulate / Family Emergency Contact</label>
+          <input id="emergEmbassy" type="text" placeholder="e.g., Consulate +1-xxx-xxx-xxxx · Family contact" />
+        </div>
+      </div>
+      <div class="backup-bar">
+        <span style="font-size:0.82rem;color:var(--muted);">Plan Backup (Route, Logistics, Checklist &amp; Emergency Card):</span>
+        <button type="button" onclick="exportPlanJson()">Download Plan JSON</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:0.82rem;background:var(--panel-alt);border:1px solid var(--border);padding:6px 10px;border-radius:8px;">
+          <span>Restore Plan JSON</span>
+          <input id="importPlanInput" type="file" accept=".json,application/json" style="display:none;" onchange="importPlanJson(event)" />
+        </label>
+        <span id="emergencyStatus" style="font-size:0.82rem;color:var(--accent);"></span>
+      </div>
+    </section>
+
   </div>
 
   <div id="editModal" class="modal-backdrop">
@@ -966,6 +1098,54 @@
       return "Fall offers balanced daylight (~11h–12.5h) and cooler driving temps; sunset arrives earlier each week so plan evening arrivals accordingly.";
     }
 
+
+    function getStopHealthAndSafetyNotes(stop, monthNum) {
+      const name = (stop.name || "").toLowerCase();
+      const notes = [];
+
+      // High-elevation stops (> ~7,000 ft)
+      if (
+        name.includes("grand canyon") ||
+        name.includes("bryce") ||
+        name.includes("rocky mountain") ||
+        name.includes("estes park") ||
+        name.includes("crater lake") ||
+        name.includes("flagstaff")
+      ) {
+        notes.push({
+          type: "health",
+          text: "High elevation (~7,000–9,000+ ft) — hydrate & pace Day 1–2 hikes"
+        });
+      }
+
+      // Desert heat & hydration window (May–Sep)
+      if (
+        monthNum >= 5 && monthNum <= 9 && (
+          name.includes("moab") ||
+          name.includes("zion") ||
+          name.includes("joshua tree") ||
+          name.includes("las vegas") ||
+          name.includes("phoenix") ||
+          name.includes("page")
+        )
+      ) {
+        notes.push({
+          type: "health",
+          text: "Desert heat — pack 3–4L water/person, electrolytes & sun gear"
+        });
+      }
+
+      // National park / remote corridor offline map & fuel reminder
+      if (stop.isPark || stop.isSpaceX) {
+        notes.push({
+          type: "offline",
+          text: "Download offline maps & keep fuel >= 1/2 tank"
+        });
+      }
+
+      return notes;
+    }
+
     function findGuideIndexForStop(stopName) {
       const sites = PARK_GUIDES[currentPreset] || [];
       const lower = (stopName || "").toLowerCase();
@@ -1065,12 +1245,19 @@
             : "";
           legHtml = `<div class="leg-meta"><span>Leg: ~${fmt(legMi)} (~${estHrs.toFixed(1)}h drive)</span>${warnHtml}</div>`;
         }
+        const safetyNotes = getStopHealthAndSafetyNotes(s, monthNum);
+        const safetyHtml = safetyNotes.map(n =>
+          n.type === "health"
+            ? `<span class="health-badge">${n.text}</span>`
+            : `<span class="offline-badge">${n.text}</span>`
+        ).join("");
         const badgeHtml = `
           ${s.isPark ? '<span class="park-tag">National Park Stop</span>' : ''}
           ${s.isSpaceX ? '<span class="park-tag">SpaceX Launch Stop</span>' : ''}
           ${guideIdx >= 0 ? '<span class="has-links-badge">Preplanning links (click stop)</span>' : ''}
           <span class="tz-badge">${tzInfo.label}${tzShiftText ? " · " + tzShiftText : ""}</span>
           <span class="sunset-badge">Sunset ${sunsetStr}</span>
+          ${safetyHtml}
         `;
         const div = document.createElement("div");
         div.className = "stop-item";
@@ -1412,9 +1599,101 @@
       updateLogistics();
     }
 
+
+    function initEmergencyCard() {
+      const fields = ["emergRoadside", "emergInsurance", "emergLodging", "emergEmbassy"];
+      const saved = JSON.parse(localStorage.getItem("roadtrip_emergency_v1") || "{}");
+      fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = saved[id] || "";
+        el.addEventListener("input", () => {
+          const next = JSON.parse(localStorage.getItem("roadtrip_emergency_v1") || "{}");
+          next[id] = el.value;
+          localStorage.setItem("roadtrip_emergency_v1", JSON.stringify(next));
+        });
+      });
+    }
+
+    function setEmergencyStatus(msg) {
+      const el = document.getElementById("emergencyStatus");
+      if (!el) return;
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 3500);
+    }
+
+    function copyEmergencyCard() {
+      const roadside = document.getElementById("emergRoadside")?.value || "(not set)";
+      const insurance = document.getElementById("emergInsurance")?.value || "(not set)";
+      const lodging = document.getElementById("emergLodging")?.value || "(not set)";
+      const embassy = document.getElementById("emergEmbassy")?.value || "(not set)";
+      const text = [
+        "US FAMILY ROAD TRIP — EMERGENCY QUICK-CARD",
+        "• US Police / Fire / Ambulance: 911",
+        "• US Poison Control: 1-800-222-1222",
+        "• Rental Roadside & Agreement: " + roadside,
+        "• Travel Medical Insurance: " + insurance,
+        "• Primary Hotel / Base Camp: " + lodging,
+        "• Consulate / Family Contact: " + embassy
+      ].join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => setEmergencyStatus("Emergency card copied to clipboard!"));
+      } else {
+        setEmergencyStatus("Copy not supported in this browser context.");
+      }
+    }
+
+    function exportPlanJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        preset: currentPreset,
+        stops,
+        logistics: JSON.parse(localStorage.getItem("roadtrip_logistics_v1") || "{}"),
+        checklist: JSON.parse(localStorage.getItem("roadtrip_family_checklist_v1") || "{}"),
+        emergency: JSON.parse(localStorage.getItem("roadtrip_emergency_v1") || "{}")
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "us-roadtrip-plan-backup.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setEmergencyStatus("Downloaded us-roadtrip-plan-backup.json");
+    }
+
+    function importPlanJson(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.stops) && data.stops.length >= 2) {
+            stops = data.stops;
+            localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
+          }
+          if (data.logistics) localStorage.setItem("roadtrip_logistics_v1", JSON.stringify(data.logistics));
+          if (data.checklist) {
+            checkedState = data.checklist;
+            localStorage.setItem("roadtrip_family_checklist_v1", JSON.stringify(checkedState));
+          }
+          if (data.emergency) localStorage.setItem("roadtrip_emergency_v1", JSON.stringify(data.emergency));
+          initLogistics();
+          initEmergencyCard();
+          renderChecklist();
+          renderList();
+          draw();
+          setEmergencyStatus("Plan restored from JSON!");
+        } catch (err) {
+          setEmergencyStatus("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
     function scrollToHashIfNeeded() {
-      if (location.hash === "#checklist-section") {
-        const target = document.getElementById("checklist-section");
+      if (location.hash === "#checklist-section" || location.hash === "#emergency-section") {
+        const target = document.getElementById(location.hash.slice(1));
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
@@ -1424,6 +1703,7 @@
     renderParkGuides();
     renderChecklist();
     initLogistics();
+    initEmergencyCard();
     draw();
     requestAnimationFrame(() => setTimeout(scrollToHashIfNeeded, 80));
   </script>
