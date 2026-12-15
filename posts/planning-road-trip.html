@@ -1298,9 +1298,19 @@
       return "Good town stop for family groceries, hot meals, and refilling snacks/water before the next highway stretch.";
     }
 
+    function getLocalPlaceQueryName(stopName) {
+      const raw = (stopName || "").trim();
+      const firstPart = raw.split("/")[0].trim();
+      return firstPart || raw;
+    }
+
     function getFoodSearchUrl(stop) {
-      const q = encodeURIComponent("restaurants and grocery near " + (stop.name || ""));
-      return `https://www.google.com/maps/search/?api=1&query=${q}`;
+      const placeName = getLocalPlaceQueryName(stop && stop.name);
+      const hasCoords = stop && typeof stop.lat === "number" && typeof stop.lng === "number";
+      const q = hasCoords
+        ? `${placeName} restaurants grocery (${stop.lat.toFixed(4)}, ${stop.lng.toFixed(4)})`
+        : `restaurants and grocery near ${placeName}`;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
     }
 
     function findGuideIndexForStop(stopName) {
@@ -1381,7 +1391,11 @@
           <div class="park-detail"><strong>Food &amp; grocery prep:</strong> ${foodTip}</div>
           <div class="park-links" style="margin-top:10px;">
             <a href="${foodUrl}" target="_blank" rel="noopener">Search food near stop &nearr;</a>
-            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("hotels near " + activeStop.name)}" target="_blank" rel="noopener">Hotels &amp; Lodging &nearr;</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+              (typeof activeStop.lat === "number" && typeof activeStop.lng === "number")
+                ? `${getLocalPlaceQueryName(activeStop.name)} hotels (${activeStop.lat.toFixed(4)}, ${activeStop.lng.toFixed(4)})`
+                : `hotels near ${getLocalPlaceQueryName(activeStop.name)}`
+            )}" target="_blank" rel="noopener">Hotels &amp; Lodging &nearr;</a>
           </div>
         `;
       }
@@ -1450,7 +1464,7 @@
           <div class="stop-notes">${s.notes || ""}</div>
         `;
         div.onclick = () => {
-          map.flyTo([s.lat, s.lng], 8, { duration: 0.7 });
+          map.flyTo([s.lat, s.lng], 10, { duration: 0.7 });
           markersGroup.eachLayer(m => {
             const ll = m.getLatLng();
             if (Math.abs(ll.lat - s.lat) < 0.0001 && Math.abs(ll.lng - s.lng) < 0.0001) m.openPopup();
