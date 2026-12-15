@@ -1280,6 +1280,29 @@
       return notes;
     }
 
+
+    function getStopDiningTip(stop, monthNum) {
+      const name = (stop.name || "").toLowerCase();
+      if (stop.isPark) {
+        if ([11, 12, 1, 2].includes(monthNum)) {
+          return "Stock up on picnic lunch supplies, snacks & water in the gateway town before entering; winter park dining hours close early.";
+        }
+        return "Pack picnic lunches, trail snacks & extra water before entering the park; gateway restaurants fill up early around dinner.";
+      }
+      if (stop.isSpaceX) {
+        return "Pack water, cooler snacks & folding chairs before heading toward Boca Chica / launch viewing zones; limited food options near the pad.";
+      }
+      if (name.includes("las vegas") || name.includes("los angeles") || name.includes("san francisco") || name.includes("seattle") || name.includes("denver") || name.includes("houston") || name.includes("austin") || name.includes("miami") || name.includes("orlando") || name.includes("boston") || name.includes("new york")) {
+        return "Great city stop to restock a supermarket cooler, refill water jugs, and enjoy wider family dining options before park legs.";
+      }
+      return "Good town stop for family groceries, hot meals, and refilling snacks/water before the next highway stretch.";
+    }
+
+    function getFoodSearchUrl(stop) {
+      const q = encodeURIComponent("restaurants and grocery near " + (stop.name || ""));
+      return `https://www.google.com/maps/search/?api=1&query=${q}`;
+    }
+
     function findGuideIndexForStop(stopName) {
       const sites = PARK_GUIDES[currentPreset] || [];
       const lower = (stopName || "").toLowerCase();
@@ -1318,25 +1341,50 @@
       setParkGuidesExpanded(!parkGuidesExpanded, focusedGuideIdx);
     }
 
-    function openStopLinksPopout(guideIdx, dayNum) {
+    function openStopLinksPopout(guideIdx, dayNum, stopObj) {
       const sites = PARK_GUIDES[currentPreset] || [];
-      const p = sites[guideIdx];
-      if (!p) return;
-      focusedGuideIdx = guideIdx;
-      renderParkGuides();
+      const p = guideIdx >= 0 ? sites[guideIdx] : null;
+      const monthSel = document.getElementById("travelMonth");
+      const monthNum = monthSel ? Number(monthSel.value) : 12;
+      const activeStop = stopObj || (p ? { name: p.name, day: dayNum, isPark: true } : null);
+      if (!p && !activeStop) return;
+
+      if (p) {
+        focusedGuideIdx = guideIdx;
+        renderParkGuides();
+      }
       const gridEl = document.querySelector(".app-grid");
-      document.getElementById("sidePaneTitle").textContent = (dayNum ? `Day ${dayNum} · ` : "") + p.name;
-      document.getElementById("sidePaneBody").innerHTML = `
-        <div class="park-detail"><strong>What it looks like:</strong> ${p.lookLike}</div>
-        <div class="park-detail"><strong>Weather &amp; season prep:</strong> ${p.weatherPlan}</div>
-        <div class="park-detail"><strong>Suggested hotels / bases:</strong> ${p.hotels}</div>
-        <div class="park-links" style="margin-top:10px;">
-          <a href="${p.weatherUrl}" target="_blank" rel="noopener">Weather &nearr;</a>
-          <a href="${p.ticketsUrl}" target="_blank" rel="noopener">Tickets &amp; Viewing &nearr;</a>
-          <a href="${p.npsUrl}" target="_blank" rel="noopener">Official Info &amp; Look &nearr;</a>
-          <a href="${p.hotelsUrl}" target="_blank" rel="noopener">Hotels &amp; Lodging &nearr;</a>
-        </div>
-      `;
+      const titleName = activeStop ? activeStop.name : p.name;
+      const dNum = activeStop && activeStop.day ? activeStop.day : dayNum;
+      document.getElementById("sidePaneTitle").textContent = (dNum ? `Day ${dNum} · ` : "") + titleName;
+
+      const foodTip = activeStop ? getStopDiningTip(activeStop, monthNum) : "";
+      const foodUrl = activeStop ? getFoodSearchUrl(activeStop) : "";
+
+      if (p) {
+        document.getElementById("sidePaneBody").innerHTML = `
+          <div class="park-detail"><strong>What it looks like:</strong> ${p.lookLike}</div>
+          <div class="park-detail"><strong>Weather &amp; season prep:</strong> ${p.weatherPlan}</div>
+          <div class="park-detail"><strong>Suggested hotels / bases:</strong> ${p.hotels}</div>
+          ${foodTip ? `<div class="park-detail"><strong>Food &amp; grocery prep:</strong> ${foodTip}</div>` : ""}
+          <div class="park-links" style="margin-top:10px;">
+            <a href="${p.weatherUrl}" target="_blank" rel="noopener">Weather &nearr;</a>
+            <a href="${p.ticketsUrl}" target="_blank" rel="noopener">Tickets &amp; Viewing &nearr;</a>
+            <a href="${p.npsUrl}" target="_blank" rel="noopener">Official Info &amp; Look &nearr;</a>
+            <a href="${p.hotelsUrl}" target="_blank" rel="noopener">Hotels &amp; Lodging &nearr;</a>
+            ${foodUrl ? `<a href="${foodUrl}" target="_blank" rel="noopener">Search food near stop &nearr;</a>` : ""}
+          </div>
+        `;
+      } else {
+        document.getElementById("sidePaneBody").innerHTML = `
+          ${activeStop.notes ? `<div class="park-detail"><strong>Stop notes:</strong> ${activeStop.notes}</div>` : ""}
+          <div class="park-detail"><strong>Food &amp; grocery prep:</strong> ${foodTip}</div>
+          <div class="park-links" style="margin-top:10px;">
+            <a href="${foodUrl}" target="_blank" rel="noopener">Search food near stop &nearr;</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("hotels near " + activeStop.name)}" target="_blank" rel="noopener">Hotels &amp; Lodging &nearr;</a>
+          </div>
+        `;
+      }
       if (gridEl && !gridEl.classList.contains("has-side-pane")) {
         gridEl.classList.add("has-side-pane");
         setTimeout(() => map.invalidateSize(), 60);
@@ -1407,9 +1455,7 @@
             const ll = m.getLatLng();
             if (Math.abs(ll.lat - s.lat) < 0.0001 && Math.abs(ll.lng - s.lng) < 0.0001) m.openPopup();
           });
-          if (guideIdx >= 0) {
-            openStopLinksPopout(guideIdx, s.day);
-          }
+          openStopLinksPopout(guideIdx, s.day, s);
         };
         el.appendChild(div);
       });
