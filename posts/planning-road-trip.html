@@ -680,7 +680,7 @@
 
     <article>
       <header>
-        <div class="meta">Plan with Gemini AI &bull; Preplanning &bull; Created Dec 16, 2026 &bull; Updated Dec 16, 2026</div>
+        <div class="meta">Plan with Gemini AI &bull; Preplanning<span id="postCreatedDate"> &bull; Created 2026-12-12</span></div>
         <h1>Plan with Gemini AI: 2-Week US Road Trip</h1>
         <p>
           Family visiting wanting to do a road trip or something — this is preplanning ideas and rough route options before locking anything in.
@@ -1663,7 +1663,8 @@
       closeSidePane();
       stops = normalizeStops(currentPreset);
       localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
-      renderList();
+  
+    renderList();
       renderParkGuides();
       draw();
     };
@@ -2247,6 +2248,23 @@
       }
     }
     window.addEventListener("hashchange", scrollToHashIfNeeded);
+
+    (async function hydratePostCreatedDate() {
+      const el = document.getElementById("postCreatedDate");
+      if (!el || el.textContent.trim()) return;
+      try {
+        const res = await fetch("../posts.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const posts = await res.json();
+        if (!Array.isArray(posts)) return;
+        const match = posts.find(p => (p.url || "").endsWith("planning-road-trip.html")) || posts[0];
+        if (match && match.created) {
+          el.innerHTML = ` &bull; Created ${String(match.created).replace(/[<>&]/g, "")}`;
+        }
+      } catch (_) {
+        // Ignore on file:// or offline if not yet stamped
+      }
+    })();
 
     renderList();
     renderParkGuides();
