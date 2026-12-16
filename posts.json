@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-16",
+        "text": "Fix git changelog sync ordering, full history, and post created dates"
+      },
+      {
+        "date": "2026-12-16",
         "text": "Add changelog by commit message in tree style linux command line"
       },
       {
