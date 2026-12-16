@@ -46,20 +46,47 @@
       flex-direction: column;
       gap: 12px;
     }
-    .post-item a {
-      display: block;
+    .post-item {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 16px 18px;
-      text-decoration: none;
-      color: inherit;
+      overflow: hidden;
       transition: border-color 0.15s, background 0.15s;
     }
-    .post-item a:hover {
+    .post-item:hover {
       border-color: var(--accent);
       background: var(--card-hover);
     }
+    .post-link {
+      display: block;
+      padding: 16px 18px 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .post-changelog {
+      border-top: 1px solid var(--border);
+      padding: 10px 18px 14px;
+      background: rgba(15, 23, 42, 0.35);
+    }
+    .post-changelog-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .post-changelog-tree {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+
+
     .post-meta {
       font-size: 0.8rem;
       font-weight: 600;
@@ -83,6 +110,7 @@
       padding: 18px;
       color: var(--muted);
     }
+
     footer {
       margin-top: 28px;
       padding-top: 14px;
@@ -102,11 +130,31 @@
     <main>
       <ul id="postList" class="post-list">
         <li class="post-item">
-          <a href="posts/planning-road-trip.html">
-            <div class="post-meta">Post 1 &bull; Plan with Gemini AI</div>
+          <a class="post-link" href="posts/planning-road-trip.html">
+            <div class="post-meta">Post 1 &bull; Plan with Gemini AI &bull; Created Dec 16, 2026</div>
             <div class="post-title">Plan with Gemini AI: 2-Week US Road Trip</div>
             <div class="post-summary">Family visiting wanting to do a road trip or something — preplanning route, national park stops, weather, tickets, and hotel ideas.</div>
           </a>
+          <div class="post-changelog" aria-label="Post Changelog">
+            <div class="post-changelog-title">Changelog</div>
+            <pre class="post-changelog-tree">
+├── 2026-12-16/
+│   ├── Add optional Show Food Bases map-layer toggle (off by default)
+│   ├── Add Mobile Road Mode toggle to checklist and emergency quick-card
+│   ├── Add zero-backend URL-hash share link (#plan=...)
+│   └── Add changelog by commit message in tree style linux command line
+├── 2026-12-15/
+│   ├── add timezone conversion and seasonal weather advice
+│   ├── Add emergency quick-card, stop health/elevation alerts, and JSON/print export
+│   ├── Add interactive trip budget, fuel, and home-currency cost estimator
+│   ├── Add side-pane food/grocery prep tips and nearby food search links
+│   └── Scope nearby food and lodging map links to stop coordinates and zoom closer
+└── 2026-12-14/
+    ├── Add Visiting Family Pre planning checkist. Drive estimate and transportation logistics
+    ├── Stops links fly out if it has links
+    └── Add id checklist-section so link scrollable
+            </pre>
+          </div>
         </li>
       </ul>
     </main>
@@ -117,6 +165,51 @@
   </div>
 
   <script>
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderChangelogTree(changelog) {
+      if (!Array.isArray(changelog) || changelog.length === 0) return "";
+      const grouped = [];
+      const byDate = {};
+      changelog.forEach(item => {
+        const d = item.date || "";
+        const txt = item.text || "";
+        if (!byDate[d]) {
+          const grp = { date: d, items: [txt] };
+          byDate[d] = grp;
+          grouped.push(grp);
+        } else {
+          byDate[d].items.push(txt);
+        }
+      });
+      grouped.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      const lines = [];
+      grouped.forEach((grp, gIdx) => {
+        const itemsAsc = grp.items.slice().reverse();
+        const isLastDate = gIdx === grouped.length - 1;
+        const datePrefix = isLastDate ? "└── " : "├── ";
+        const childPad = isLastDate ? "    " : "│   ";
+        if (itemsAsc.length === 1) {
+          lines.push(`${datePrefix}${escapeHtml(grp.date)}: ${escapeHtml(itemsAsc[0])}`);
+        } else {
+          lines.push(`${datePrefix}${escapeHtml(grp.date)}/`);
+          itemsAsc.forEach((subTxt, iIdx) => {
+            const branch = iIdx === itemsAsc.length - 1 ? "└── " : "├── ";
+            lines.push(`${childPad}${branch}${escapeHtml(subTxt)}`);
+          });
+        }
+      });
+      return `<div class="post-changelog" aria-label="Post Changelog">
+        <div class="post-changelog-title">Changelog</div>
+        <pre class="post-changelog-tree">${lines.join("\n")}</pre>
+      </div>`;
+    }
+
     (async function () {
       const listEl = document.getElementById("postList");
       try {
@@ -129,11 +222,12 @@
         }
         listEl.innerHTML = posts.map(p => `
           <li class="post-item">
-            <a href="${p.url}">
-              <div class="post-meta">${p.tag || ""}</div>
+            <a class="post-link" href="${p.url}">
+              <div class="post-meta">${p.tag || ""}${p.created ? ` &bull; Created ${p.created}` : ""}</div>
               <div class="post-title">${p.title}</div>
               <div class="post-summary">${p.summary || ""}</div>
             </a>
+            ${renderChangelogTree(p.changelog)}
           </li>
         `).join("");
       } catch (e) {

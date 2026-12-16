@@ -4,6 +4,58 @@
     "tag": "Post 1 &bull; Plan with Gemini AI",
     "title": "Plan with Gemini AI: 2-Week US Road Trip",
     "summary": "Family visiting wanting to do a road trip or something \u2014 preplanning route, national park stops, weather, tickets, and hotel ideas.",
-    "url": "posts/planning-road-trip.html"
+    "url": "posts/planning-road-trip.html",
+    "created": "2026-12-12",
+    "updated": "2026-12-16",
+    "changelog": [
+      {
+        "date": "2026-12-16",
+        "text": "Add changelog by commit message in tree style linux command line"
+      },
+      {
+        "date": "2026-12-16",
+        "text": "Add zero-backend URL-hash share link (#plan=...)"
+      },
+      {
+        "date": "2026-12-16",
+        "text": "Add Mobile Road Mode toggle to checklist and emergency quick-card"
+      },
+      {
+        "date": "2026-12-16",
+        "text": "Add optional Show Food Bases map-layer toggle (off by default)"
+      },
+      {
+        "date": "2026-12-15",
+        "text": "Scope nearby food and lodging map links to stop coordinates and zoom closer"
+      },
+      {
+        "date": "2026-12-15",
+        "text": "Add side-pane food/grocery prep tips and nearby food search links"
+      },
+      {
+        "date": "2026-12-15",
+        "text": "Add interactive trip budget, fuel, and home-currency cost estimator"
+      },
+      {
+        "date": "2026-12-15",
+        "text": "Add emergency quick-card, stop health/elevation alerts, and JSON/print export"
+      },
+      {
+        "date": "2026-12-15",
+        "text": "add timezone conversion and seasonal weather advice"
+      },
+      {
+        "date": "2026-12-14",
+        "text": "Add id checklist-section so link scrollable"
+      },
+      {
+        "date": "2026-12-14",
+        "text": "Stops links fly out if it has links"
+      },
+      {
+        "date": "2026-12-14",
+        "text": "Add Visiting Family Pre planning checkist. Drive estimate and transportation logistics"
+      }
+    ]
   }
 ]
