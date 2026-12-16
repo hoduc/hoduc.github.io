@@ -920,6 +920,7 @@
       </div>
       <div class="backup-bar">
         <span style="font-size:0.82rem;color:var(--muted);">Plan Backup (Route, Logistics, Checklist &amp; Emergency Card):</span>
+        <button type="button" onclick="copyShareLink()">Copy Share Link</button>
         <button type="button" onclick="exportPlanJson()">Download Plan JSON</button>
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:0.82rem;background:var(--panel-alt);border:1px solid var(--border);padding:6px 10px;border-radius:8px;">
           <span>Restore Plan JSON</span>
@@ -1835,7 +1836,8 @@
     function toggleRoadMode() {
       roadModeActive = !roadModeActive;
       localStorage.setItem("roadtrip_road_mode_v1", String(roadModeActive));
-      applyRoadModeUi();
+      loadPlanFromUrlHash();
+    applyRoadModeUi();
       applyRoadModeUi();
     renderChecklist();
     }
@@ -1991,6 +1993,109 @@
         navigator.clipboard.writeText(text).then(() => setEmergencyStatus("Emergency card copied to clipboard!"));
       } else {
         setEmergencyStatus("Copy not supported in this browser context.");
+      }
+    }
+
+
+    function encodeStateToHash(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeStateFromHash(b64url) {
+      const pad = b64url.length % 4 === 0 ? "" : "=".repeat(4 - (b64url.length % 4));
+      const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/") + pad;
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function buildSharePayload() {
+      return {
+        v: 1,
+        preset: currentPreset,
+        stops: stops.map(s => ({
+          day: s.day,
+          name: s.name,
+          lat: Number(s.lat),
+          lng: Number(s.lng),
+          notes: s.notes || "",
+          isPark: Boolean(s.isPark),
+          isSpaceX: Boolean(s.isSpaceX)
+        })),
+        logistics: JSON.parse(localStorage.getItem("roadtrip_logistics_v1") || "{}"),
+        budget: JSON.parse(localStorage.getItem("roadtrip_budget_v1") || "{}"),
+        checks: JSON.parse(localStorage.getItem("roadtrip_family_checks_v1") || "{}"),
+        emergency: JSON.parse(localStorage.getItem("roadtrip_emergency_v1") || "{}"),
+        roadMode: localStorage.getItem("roadtrip_road_mode_v1") === "true"
+      };
+    }
+
+    function copyShareLink() {
+      try {
+        const encoded = encodeStateToHash(buildSharePayload());
+        const baseUrl = window.location.href.split("#")[0];
+        const shareUrl = `${baseUrl}#plan=${encoded}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(() => {
+            setEmergencyStatus("Share link copied! Paste to send this exact plan.");
+          }).catch(() => {
+            window.prompt("Copy this shareable plan link:", shareUrl);
+          });
+        } else {
+          window.prompt("Copy this shareable plan link:", shareUrl);
+        }
+      } catch (err) {
+        setEmergencyStatus("Could not build share link: " + (err.message || err));
+      }
+    }
+
+    function loadPlanFromUrlHash() {
+      const hash = window.location.hash || "";
+      if (!hash.startsWith("#plan=")) return;
+      try {
+        const encoded = hash.slice(6);
+        const data = decodeStateFromHash(encoded);
+        if (!data || typeof data !== "object") return;
+        if (data.preset && PRESETS && PRESETS[data.preset]) {
+          currentPreset = data.preset;
+          const sel = document.getElementById("routeSelect");
+          if (sel) sel.value = currentPreset;
+        }
+        if (Array.isArray(data.stops) && data.stops.length >= 2) {
+          stops = data.stops;
+          localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
+        }
+        if (data.logistics && typeof data.logistics === "object") {
+          localStorage.setItem("roadtrip_logistics_v1", JSON.stringify(data.logistics));
+        }
+        if (data.budget && typeof data.budget === "object") {
+          localStorage.setItem("roadtrip_budget_v1", JSON.stringify(data.budget));
+        }
+        if (data.checks && typeof data.checks === "object") {
+          checkedState = data.checks;
+          localStorage.setItem("roadtrip_family_checks_v1", JSON.stringify(checkedState));
+        }
+        if (data.emergency && typeof data.emergency === "object") {
+          localStorage.setItem("roadtrip_emergency_v1", JSON.stringify(data.emergency));
+        }
+        if (typeof data.roadMode === "boolean") {
+          roadModeActive = data.roadMode;
+          localStorage.setItem("roadtrip_road_mode_v1", String(roadModeActive));
+        }
+        // Clean hash so reloads keep using localStorage cleanly
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", window.location.href.split("#")[0]);
+        }
+        setTimeout(() => {
+          setEmergencyStatus("Loaded shared trip plan from link!");
+        }, 120);
+      } catch (err) {
+        setEmergencyStatus("Invalid share link data; loaded local saved plan instead.");
       }
     }
 
