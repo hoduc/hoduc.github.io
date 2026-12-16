@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-16",
+        "text": "Add offline map tile status indicator and per-stop offline prep reminder"
+      },
+      {
+        "date": "2026-12-16",
         "text": "Fix git changelog sync ordering, full history, and post created dates"
       },
       {
