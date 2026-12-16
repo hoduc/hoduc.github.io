@@ -320,6 +320,33 @@
     #checklist-section {
       scroll-margin-top: 24px;
     }
+
+    .road-mode-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 0.86rem;
+    }
+    body.road-mode .road-mode-bar {
+      display: block;
+    }
+    body.road-mode .check-item {
+      padding: 6px 4px;
+      font-size: 0.96rem;
+    }
+    body.road-mode .check-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+    }
+    body.road-mode .emergency-grid input {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
     .checklist-section {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -851,10 +878,12 @@
       <div class="checklist-head">
         <h2>Visiting Family Preplanning Checklist (Visa, Cards, Flights &amp; Pacing)</h2>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="roadModeBtn" type="button" onclick="toggleRoadMode()">Road Mode: OFF</button>
           <span id="checkProgress" class="progress-pill">0 / 12 Completed</span>
           <button type="button" onclick="resetChecklist()">Reset Checks</button>
         </div>
       </div>
+      <div id="roadModeBar" class="road-mode-bar" aria-live="polite"></div>
       <div id="checklistGrid" class="checklist-grid"></div>
     </section>
 
@@ -1777,15 +1806,55 @@
 
     let checkedState = JSON.parse(localStorage.getItem("roadtrip_family_checks_v1") || "{}");
 
+    let roadModeActive = localStorage.getItem("roadtrip_road_mode_v1") === "true";
+
+    function renderRoadModeBar() {
+      const bar = document.getElementById("roadModeBar");
+      if (!bar) return;
+      const lodging = document.getElementById("emergLodging")?.value || "Not set yet";
+      const roadside = document.getElementById("emergRoadside")?.value || "Not set yet";
+      bar.innerHTML = `
+        <strong>Road Mode Active:</strong> Showing remaining unchecked items with larger touch targets.
+        <div style="margin-top:6px;color:var(--muted);">
+          <strong>911</strong> &middot; <strong>Lodging:</strong> ${lodging} &middot; <strong>Roadside:</strong> ${roadside}
+          &middot; <a href="#emergency-section">Jump to Emergency Card &darr;</a>
+        </div>
+      `;
+    }
+
+    function applyRoadModeUi() {
+      document.body.classList.toggle("road-mode", roadModeActive);
+      const btn = document.getElementById("roadModeBtn");
+      if (btn) {
+        btn.textContent = roadModeActive ? "Road Mode: ON (Remaining Only)" : "Road Mode: OFF";
+        btn.classList.toggle("toggle-active", roadModeActive);
+      }
+      renderRoadModeBar();
+    }
+
+    function toggleRoadMode() {
+      roadModeActive = !roadModeActive;
+      localStorage.setItem("roadtrip_road_mode_v1", String(roadModeActive));
+      applyRoadModeUi();
+      applyRoadModeUi();
+    renderChecklist();
+    }
+
     function renderChecklist() {
       const grid = document.getElementById("checklistGrid");
       let total = 0;
       let done = 0;
-      grid.innerHTML = CHECKLIST_CATEGORIES.map(cat => {
-        const itemsHtml = cat.items.map(item => {
+      const catsHtml = CHECKLIST_CATEGORIES.map(cat => {
+        const visibleItems = roadModeActive
+          ? cat.items.filter(item => !checkedState[item.id])
+          : cat.items;
+        cat.items.forEach(item => {
           total++;
+          if (checkedState[item.id]) done++;
+        });
+        if (roadModeActive && visibleItems.length === 0) return "";
+        const itemsHtml = visibleItems.map(item => {
           const isChecked = Boolean(checkedState[item.id]);
-          if (isChecked) done++;
           return `
             <label class="check-item ${isChecked ? "done" : ""}">
               <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleCheck('${item.id}', this.checked)" />
@@ -1804,7 +1873,9 @@
           </div>
         `;
       }).join("");
+      grid.innerHTML = catsHtml || `<div class="check-cat"><h3>All Checklist Items Done</h3><p style="color:var(--muted);font-size:0.9rem;">Every item in this checklist is checked off.</p></div>`;
       document.getElementById("checkProgress").textContent = `${done} / ${total} Completed`;
+      renderRoadModeBar();
     }
 
     function toggleCheck(id, val) {
@@ -1890,6 +1961,7 @@
           const next = JSON.parse(localStorage.getItem("roadtrip_emergency_v1") || "{}");
           next[id] = el.value;
           localStorage.setItem("roadtrip_emergency_v1", JSON.stringify(next));
+          if (typeof renderRoadModeBar === "function") renderRoadModeBar();
         });
       });
     }
