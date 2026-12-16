@@ -590,6 +590,26 @@
       margin-top: 2px;
     }
 
+
+    button.toggle-active {
+      background: #1f3a2e;
+      border-color: #2ecc71;
+      color: #a9f0c5;
+    }
+    .food-marker {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #f59e0b;
+      color: #fbbf24;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -710,6 +730,7 @@
           </select>
           <button id="unitBtn">Units: MI</button>
           <button id="simBtn" class="primary">&#9654; Simulate</button>
+          <button id="foodLayerBtn" type="button" onclick="toggleFoodLayer()">Show Food Bases: OFF</button>
           <button id="editBtn">Edit Stops</button>
         </div>
       </div>
@@ -1126,6 +1147,8 @@
 
     const markersGroup = L.layerGroup().addTo(map);
     const routeGroup = L.layerGroup().addTo(map);
+    const foodBasesGroup = L.layerGroup();
+    let showFoodLayer = false;
     let simMarker = null;
 
     function distMiles(a, b) {
@@ -1311,6 +1334,65 @@
         ? `${placeName} restaurants grocery (${stop.lat.toFixed(4)}, ${stop.lng.toFixed(4)})`
         : `restaurants and grocery near ${placeName}`;
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    }
+
+
+    function getFoodBaseInfo(stop, monthNum) {
+      const name = (stop.name || "").toLowerCase();
+      if (name.includes("zion")) return { label: "Springdale Gateway (Groceries & Dining)", lat: 37.1889, lng: -112.9986, tip: "Stock up on snacks & picnic supplies before the canyon shuttle." };
+      if (name.includes("bryce")) return { label: "Bryce Canyon City / Tropic Base", lat: 37.6739, lng: -112.1560, tip: "Limited winter dining; grab groceries in Panguitch or Tropic." };
+      if (name.includes("arches") || name.includes("moab")) return { label: "Moab Town Food & Grocery Hub", lat: 38.5733, lng: -109.5498, tip: "Best spot on this leg for supermarkets, coolers & sit-down meals." };
+      if (name.includes("grand canyon")) return { label: "Tusayan / South Rim Village Base", lat: 35.9736, lng: -112.1260, tip: "Pack water & snacks; book dinner early or eat in Tusayan." };
+      if (name.includes("crater lake")) return { label: "Klamath Falls / Medford Supply Stop", lat: 42.2249, lng: -121.7817, tip: "High-elevation rim has limited food services—stock up in town." };
+      if (name.includes("olympic")) return { label: "Port Angeles / Forks Base", lat: 48.1181, lng: -123.4307, tip: "Grab groceries & rain-day snacks before heading into the park." };
+      if (name.includes("redwood")) return { label: "Crescent City / Klamath Base", lat: 41.7558, lng: -124.2026, tip: "Good coastal town stop for hot meals and cooler restocks." };
+      if (name.includes("rocky mountain")) return { label: "Estes Park Gateway Town", lat: 40.3772, lng: -105.5217, tip: "Stock up on trail food and water before entering high elevations." };
+      if (name.includes("joshua tree")) return { label: "Twentynine Palms / Joshua Tree Town", lat: 34.1356, lng: -116.0542, tip: "Extra water & desert snacks are essential before park drives." };
+      if (name.includes("vandenberg")) return { label: "Lompoc Food & Cooler Stop", lat: 34.6392, lng: -120.4579, tip: "Pick up cooler food & chairs before heading to launch viewing zones." };
+      return {
+        label: `${getLocalPlaceQueryName(stop.name)} Food Base`,
+        lat: (typeof stop.lat === "number" ? stop.lat + 0.015 : 0),
+        lng: (typeof stop.lng === "number" ? stop.lng + 0.015 : 0),
+        tip: getStopDiningTip(stop, monthNum)
+      };
+    }
+
+    function renderFoodBasesLayer() {
+      foodBasesGroup.clearLayers();
+      if (!showFoodLayer) {
+        if (map.hasLayer(foodBasesGroup)) map.removeLayer(foodBasesGroup);
+        return;
+      }
+      const monthSel = document.getElementById("travelMonth");
+      const monthNum = monthSel ? Number(monthSel.value) : 12;
+      stops.forEach(s => {
+        const info = getFoodBaseInfo(s, monthNum);
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="food-marker" title="${info.label}">&#127860;</div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        });
+        const foodUrl = getFoodSearchUrl({ name: s.name, lat: info.lat, lng: info.lng });
+        L.marker([info.lat, info.lng], { icon })
+          .bindPopup(
+            `<strong>${info.label}</strong><br>` +
+            `<span style="font-size:12px;">${info.tip}</span><br>` +
+            `<a href="${foodUrl}" target="_blank" rel="noopener" style="font-size:12px;">Search food near stop &nearr;</a>`
+          )
+          .addTo(foodBasesGroup);
+      });
+      if (!map.hasLayer(foodBasesGroup)) foodBasesGroup.addTo(map);
+    }
+
+    function toggleFoodLayer() {
+      showFoodLayer = !showFoodLayer;
+      const btn = document.getElementById("foodLayerBtn");
+      if (btn) {
+        btn.textContent = showFoodLayer ? "Show Food Bases: ON" : "Show Food Bases: OFF";
+        btn.classList.toggle("toggle-active", showFoodLayer);
+      }
+      renderFoodBasesLayer();
     }
 
     function findGuideIndexForStop(stopName) {
@@ -1541,6 +1623,7 @@
       document.getElementById("statDist").textContent = fmt(miles);
       document.getElementById("statDays").textContent = Math.max(...stops.map(s => Number(s.day) || 1));
       if (typeof updateBudget === "function") updateBudget();
+      if (typeof renderFoodBasesLayer === "function") renderFoodBasesLayer();
       map.fitBounds(L.latLngBounds(stops.map(s => [s.lat, s.lng])), { padding: [40, 40] });
     }
 
