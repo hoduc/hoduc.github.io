@@ -6,8 +6,12 @@
     "summary": "Family visiting wanting to do a road trip or something \u2014 preplanning route, national park stops, weather, tickets, and hotel ideas.",
     "url": "posts/planning-road-trip.html",
     "created": "2026-12-12",
-    "updated": "2026-12-16",
+    "updated": "2026-12-17",
     "changelog": [
+      {
+        "date": "2026-12-17",
+        "text": "Add print-friendly road-trip handout layout"
+      },
       {
         "date": "2026-12-16",
         "text": "Add offline map tile status indicator and per-stop offline prep reminder"

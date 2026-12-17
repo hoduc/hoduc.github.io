@@ -543,20 +543,130 @@
       padding-top: 12px;
       border-top: 1px solid var(--border);
     }
+    .print-handout-header {
+      display: none;
+    }
     @media print {
-      body { background: #fff !important; color: #111 !important; }
-      header, .toolbar, #map, .side-pane, button, .modal-backdrop { display: none !important; }
-      .app-grid { display: block !important; }
-      .stops-col { max-height: none !important; border: none !important; }
-      .logistics-box, .app-box, .planning-section, .budget-section, .emergency-section, .checklist-section {
+      @page {
+        margin: 0.55in 0.5in;
+      }
+      body {
         background: #fff !important;
-        color: #111 !important;
-        border: 1px solid #ccc !important;
+        color: #111827 !important;
+        font-size: 10.5pt;
+        line-height: 1.4;
+      }
+      /* Hide interactive chrome, back links, buttons, map, modals, and status pills */
+      .back-link,
+      .toolbar,
+      #map,
+      .leaflet-container,
+      .side-pane,
+      .tile-status-pill,
+      .road-mode-bar,
+      .modal-backdrop,
+      button,
+      .check-links,
+      .park-links {
+        display: none !important;
+      }
+      /* Clean title block for the printed handout */
+      header {
+        display: block !important;
+        margin-bottom: 10pt !important;
+        padding-bottom: 8pt !important;
+        border-bottom: 2px solid #111827 !important;
+      }
+      header h1 {
+        font-size: 17pt !important;
+        color: #111827 !important;
+        margin: 0 0 4pt !important;
+      }
+      header .meta, header p {
+        color: #374151 !important;
+        font-size: 9.5pt !important;
+        margin: 0 !important;
+      }
+      .print-handout-header {
+        display: block !important;
+        font-size: 8.5pt;
+        color: #4b5563;
+        margin-bottom: 10pt;
+      }
+      .article {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .app-grid {
+        display: block !important;
+      }
+      .stops-col {
+        max-height: none !important;
+        overflow: visible !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      /* Ink-friendly cards and readable borders */
+      .logistics-box,
+      .app-box,
+      .budget-section,
+      .planning-section,
+      .checklist-section,
+      .emergency-section,
+      .stop-card,
+      .budget-card,
+      .check-cat,
+      .emerg-pill,
+      .park-card {
+        background: #fff !important;
+        color: #111827 !important;
+        border: 1px solid #d1d5db !important;
         box-shadow: none !important;
+        break-inside: avoid;
         page-break-inside: avoid;
       }
-      .park-cards { display: grid !important; }
-      input, select { border: 1px solid #999 !important; color: #111 !important; background: #fff !important; }
+      .stop-card {
+        margin-bottom: 6pt !important;
+        padding: 7pt 9pt !important;
+      }
+      .budget-summary {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 6pt !important;
+      }
+      .park-cards {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8pt !important;
+      }
+      .checklist-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8pt !important;
+      }
+      .emergency-static {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 6pt !important;
+      }
+      /* Keep inputs clean and legible on paper */
+      input, select, textarea {
+        border: 1px solid #9ca3af !important;
+        color: #111827 !important;
+        background: #fff !important;
+        padding: 2pt 4pt !important;
+        font-size: 9.5pt !important;
+      }
+      a {
+        color: #111827 !important;
+        text-decoration: none !important;
+      }
+      h2, h3 {
+        color: #111827 !important;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
     }
 
 
@@ -748,6 +858,7 @@
           At minimum, we have national park stops to plan ahead for: checking seasonal weather, where to buy park passes or timed-entry tickets, what the landscape looks like, and suggested hotels or gateway bases.
         </p>
       </header>
+        <div class="print-handout-header">Printable Road-Trip Handout &mdash; Offline itinerary, budget summary, preplanning checklist, and emergency quick-card.</div>
     </article>
 
     <section class="logistics-box" aria-label="Flight, Arrival & Rental Car Preplanning">
