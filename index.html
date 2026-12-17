@@ -164,7 +164,8 @@
 ├── 2026-12-17/
 │   ├── Add print-friendly road-trip handout layout
 │   ├── Add daily driving-time, cumulative totals, and adjustable pace controls
-│   └── Add per-stop lodging and reservation notes
+│   ├── Add per-stop lodging and reservation notes
+│   └── Add service worker caching for app shell and static pages
 ├── 2026-12-16/
 │   ├── Add optional Show Food Bases map-layer toggle (off by default)
 │   ├── Add Mobile Road Mode toggle to checklist and emergency quick-card
@@ -271,5 +272,10 @@
       }
     })();
   </script>
+<script>if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }</script>
 </body>
 </html>
