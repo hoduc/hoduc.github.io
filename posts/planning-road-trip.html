@@ -564,6 +564,7 @@
       .side-pane,
       .tile-status-pill,
       .road-mode-bar,
+      .pace-bar,
       .modal-backdrop,
       button,
       .check-links,
@@ -841,6 +842,38 @@
       color: #7dd3fc;
     }
 
+  
+    .pace-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.45);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .pace-bar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pace-bar input[type="number"] {
+      width: 50px;
+      padding: 2px 5px;
+      font-size: 0.78rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+    }
+    .cum-meta {
+      color: #94a3b8;
+      font-size: 0.76rem;
+    }
+
   </style>
 </head>
 <body>
@@ -938,7 +971,12 @@
           <div class="stats">
             <div><div class="stat-v" id="statStops">0</div><div class="stat-l">Stops</div></div>
             <div><div class="stat-v" id="statDist">0 mi</div><div class="stat-l">Est. Drive</div></div>
+            <div><div class="stat-v" id="statDriveHrs">0h</div><div class="stat-l">Drive Time</div></div>
             <div><div class="stat-v" id="statDays">14</div><div class="stat-l">Days</div></div>
+          </div>
+          <div class="pace-bar" aria-label="Driving pace assumptions">
+            <label title="Average highway driving speed">Avg <input id="paceSpeed" type="number" min="30" max="80" step="5" value="55"> mph</label>
+            <label title="Extra time buffer for gas, food, and rest stops">Buffer <input id="paceBuffer" type="number" min="0" max="60" step="5" value="15">%</label>
           </div>
           <div id="stopsList" class="stops-list"></div>
         </div>
@@ -1781,7 +1819,14 @@
       const monthSel = document.getElementById("travelMonth");
       const monthNum = monthSel ? Number(monthSel.value) : 12;
       el.innerHTML = "";
+      const speedEl = document.getElementById("paceSpeed");
+      const bufferEl = document.getElementById("paceBuffer");
+      const avgMph = Math.min(80, Math.max(30, Number(speedEl?.value) || 55));
+      const bufferPct = Math.min(60, Math.max(0, Number(bufferEl?.value ?? 15)));
+      const bufferMult = 1 + (bufferPct / 100);
       let prevTz = null;
+      let cumMi = 0;
+      let cumHrs = 0;
       stops.forEach((s, idx) => {
         const guideIdx = findGuideIndexForStop(s.name);
         const tzInfo = getTimeZoneInfo(s, monthNum);
@@ -1792,11 +1837,14 @@
         let legHtml = `<div class="leg-meta">Starting point (Day ${s.day}) · ${tzInfo.code}</div>`;
         if (idx > 0) {
           const legMi = distMiles(stops[idx - 1], s) * 1.18;
-          const estHrs = legMi / 55;
+          const estHrs = (legMi / avgMph) * bufferMult;
+          cumMi += legMi;
+          cumHrs += estHrs;
           const warnHtml = estHrs > 4.5
-            ? `<span class="warn-pill">Long drive (~${estHrs.toFixed(1)}h) — consider splitting</span>`
+            ? `<span class="warn-pill">Heavy day (~${estHrs.toFixed(1)}h) — consider splitting</span>`
             : "";
-          legHtml = `<div class="leg-meta"><span>Leg: ~${fmt(legMi)} (~${estHrs.toFixed(1)}h drive)</span>${warnHtml}</div>`;
+          const bufNote = bufferPct > 0 ? ` w/ ${bufferPct}% buf` : "";
+          legHtml = `<div class="leg-meta"><span>Leg: ~${fmt(legMi)} (~${estHrs.toFixed(1)}h${bufNote})</span> <span class="cum-meta">· Total: ${fmt(cumMi)} (${cumHrs.toFixed(1)}h)</span>${warnHtml}</div>`;
         }
         const safetyNotes = getStopHealthAndSafetyNotes(s, monthNum);
         const safetyHtml = safetyNotes.map(n =>
@@ -1896,6 +1944,19 @@
       document.getElementById("statStops").textContent = stops.length;
       window._latestRouteMiles = miles;
       document.getElementById("statDist").textContent = fmt(miles);
+      const driveHrsEl = document.getElementById("statDriveHrs");
+      if (driveHrsEl) {
+        const speedEl = document.getElementById("paceSpeed");
+        const bufferEl = document.getElementById("paceBuffer");
+        const avgMph = Math.min(80, Math.max(30, Number(speedEl?.value) || 55));
+        const bufferPct = Math.min(60, Math.max(0, Number(bufferEl?.value ?? 15)));
+        let totalMiCalc = 0;
+        for (let i = 1; i < stops.length; i++) {
+          totalMiCalc += distMiles(stops[i - 1], stops[i]) * 1.18;
+        }
+        const totalHrs = (totalMiCalc / avgMph) * (1 + bufferPct / 100);
+        driveHrsEl.textContent = `~${totalHrs.toFixed(1)}h`;
+      }
       document.getElementById("statDays").textContent = Math.max(...stops.map(s => Number(s.day) || 1));
       if (typeof updateBudget === "function") updateBudget();
       if (typeof renderFoodBasesLayer === "function") renderFoodBasesLayer();
@@ -2509,6 +2570,35 @@
       } catch (_) {
         // Ignore on file:// or offline if not yet stamped
       }
+    })();
+
+
+    // Daily Driving-Time & Pace persistence
+    (function initPaceControls() {
+      const speedEl = document.getElementById("paceSpeed");
+      const bufferEl = document.getElementById("paceBuffer");
+      if (!speedEl || !bufferEl) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem("roadtrip_pace_v1") || "null");
+        if (saved) {
+          if (saved.speed) speedEl.value = saved.speed;
+          if (typeof saved.buffer === "number") bufferEl.value = saved.buffer;
+        }
+      } catch (_) {}
+      const onChange = () => {
+        try {
+          localStorage.setItem("roadtrip_pace_v1", JSON.stringify({
+            speed: Number(speedEl.value) || 55,
+            buffer: Number(bufferEl.value) || 0
+          }));
+        } catch (_) {}
+        renderList();
+        draw();
+      };
+      speedEl.addEventListener("input", onChange);
+      speedEl.addEventListener("change", onChange);
+      bufferEl.addEventListener("input", onChange);
+      bufferEl.addEventListener("change", onChange);
     })();
 
     renderList();

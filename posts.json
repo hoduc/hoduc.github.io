@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-17",
+        "text": "Add daily driving-time, cumulative totals, and adjustable pace controls"
+      },
+      {
+        "date": "2026-12-17",
         "text": "Add print-friendly road-trip handout layout"
       },
       {
