@@ -933,6 +933,37 @@
       }
     }
 
+  
+    .lodging-rollup {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 116, 144, 0.14);
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .lodging-rollup strong {
+      color: #7dd3fc;
+    }
+    .lodging-rollup-sub {
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
+    @media print {
+      .lodging-rollup {
+        background: #f8fafc !important;
+        color: #111827 !important;
+        border-color: #d1d5db !important;
+      }
+      .lodging-rollup strong {
+        color: #111827 !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1037,6 +1068,7 @@
             <label title="Average highway driving speed">Avg <input id="paceSpeed" type="number" min="30" max="80" step="5" value="55"> mph</label>
             <label title="Extra time buffer for gas, food, and rest stops">Buffer <input id="paceBuffer" type="number" min="0" max="60" step="5" value="15">%</label>
           </div>
+          <div id="lodgingRollup" class="lodging-rollup" aria-label="Per-stop lodging cost summary"></div>
           <div id="stopsList" class="stops-list"></div>
         </div>
         <div id="map"></div>
@@ -1897,6 +1929,50 @@
         .replace(/>/g, "&gt;");
     }
 
+
+    function parseLodgingRate(rateStr) {
+      if (typeof rateStr === "number") return Number.isFinite(rateStr) && rateStr > 0 ? rateStr : 0;
+      const m = String(rateStr || "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)/);
+      if (!m) return 0;
+      const val = Number(m[1]);
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    }
+
+    function computeLodgingRollup() {
+      let sumNightly = 0;
+      let ratedStops = 0;
+      let bookedStops = 0;
+      stops.forEach(s => {
+        const ldg = normalizeLodging(s.lodging);
+        if (hasLodgingData(ldg)) bookedStops += 1;
+        const rate = parseLodgingRate(ldg.rate);
+        if (rate > 0) {
+          sumNightly += rate;
+          ratedStops += 1;
+        }
+      });
+      return { sumNightly, ratedStops, bookedStops, totalStops: stops.length };
+    }
+
+    function renderLodgingRollup() {
+      const el = document.getElementById("lodgingRollup");
+      if (!el) return;
+      const r = computeLodgingRollup();
+      if (r.ratedStops === 0) {
+        el.innerHTML = `
+          <span><strong>Lodging Rollup:</strong> No nightly rates entered yet</span>
+          <span class="lodging-rollup-sub">${r.bookedStops > 0 ? `${r.bookedStops} stop(s) with notes` : "Add rates via + Lodging / Res."}</span>
+        `;
+        return;
+      }
+      const avgRate = r.sumNightly / r.ratedStops;
+      const fmtRate = v => "$" + Math.round(v).toLocaleString("en-US");
+      el.innerHTML = `
+        <span><strong>Lodging Rollup:</strong> ${fmtRate(r.sumNightly)} est. (${r.ratedStops}/${r.totalStops} stops)</span>
+        <span class="lodging-rollup-sub">Avg ${fmtRate(avgRate)}/entry · ${r.bookedStops} logged</span>
+      `;
+    }
+
     function toggleLodgingEditor(ev, idx) {
       if (ev) ev.stopPropagation();
       const box = document.getElementById(`lodgingEditor-${idx}`);
@@ -1920,6 +1996,8 @@
       });
       localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       renderList();
+      renderLodgingRollup();
+      if (typeof updateBudget === "function") updateBudget();
     }
 
     function clearLodgingForStop(ev, idx) {
@@ -1928,6 +2006,8 @@
       stops[idx].lodging = { name: "", conf: "", cancelBy: "", rate: "" };
       localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       renderList();
+      renderLodgingRollup();
+      if (typeof updateBudget === "function") updateBudget();
     }
 
     function renderList() {
@@ -2021,6 +2101,7 @@
         };
         el.appendChild(div);
       });
+      renderLodgingRollup();
     }
 
     function renderParkGuides() {
@@ -2085,6 +2166,7 @@
       }
 
       document.getElementById("statStops").textContent = stops.length;
+      renderLodgingRollup();
       window._latestRouteMiles = miles;
       document.getElementById("statDist").textContent = fmt(miles);
       const driveHrsEl = document.getElementById("statDriveHrs");
@@ -2635,7 +2717,9 @@
 
       const gallons = miles / state.mpg;
       const fuelUsd = gallons * state.gasPrice;
-      const lodgingTotal = state.lodgingNight * nights;
+      const ldgRollup = computeLodgingRollup();
+      const useStopRates = ldgRollup.ratedStops > 0;
+      const lodgingTotal = useStopRates ? ldgRollup.sumNightly : (state.lodgingNight * nights);
       const fixedUsd = lodgingTotal + state.rental + state.parkPass;
       const foodUsd = state.dailyFood * totalDays;
       const totalUsd = fuelUsd + fixedUsd + foodUsd;
@@ -2651,7 +2735,9 @@
       document.getElementById("bFuelUsd").textContent = fmtMoney(fuelUsd);
       document.getElementById("bFuelDetail").textContent = `${gallons.toFixed(1)} gal across ~${Math.round(miles).toLocaleString("en-US")} mi`;
       document.getElementById("bFixedUsd").textContent = fmtMoney(fixedUsd);
-      document.getElementById("bFixedDetail").textContent = `${nights} nights ($${Math.round(lodgingTotal).toLocaleString("en-US")}) + car + parks`;
+      document.getElementById("bFixedDetail").textContent = useStopRates
+        ? `Stop lodging ($${Math.round(lodgingTotal).toLocaleString("en-US")} across ${ldgRollup.ratedStops} stops) + car + parks`
+        : `${nights} nights ($${Math.round(lodgingTotal).toLocaleString("en-US")}) + car + parks`;
       document.getElementById("bFoodUsd").textContent = fmtMoney(foodUsd);
       document.getElementById("bFoodDetail").textContent = `${totalDays} days @ $${Math.round(state.dailyFood)}/day`;
       document.getElementById("bTotalUsd").textContent = fmtMoney(totalUsd);

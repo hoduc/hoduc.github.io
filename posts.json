@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-17",
+        "text": "Add per-stop lodging cost rollup and budget integration"
+      },
+      {
+        "date": "2026-12-17",
         "text": "Add service worker caching for app shell and static pages"
       },
       {
