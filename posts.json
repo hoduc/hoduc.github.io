@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-17",
+        "text": "Add per-stop lodging and reservation notes"
+      },
+      {
+        "date": "2026-12-17",
         "text": "Add daily driving-time, cumulative totals, and adjustable pace controls"
       },
       {
