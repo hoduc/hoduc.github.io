@@ -141,6 +141,83 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
+  
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+    .clear-btn {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.84rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .clear-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .tag-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .tag-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .tag-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .tag-pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .filter-count {
+      margin-left: auto;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
   </style>
 </head>
 <body>
@@ -151,6 +228,16 @@
     </header>
 
     <main>
+      <div class="filter-bar" aria-label="Search and filter posts">
+        <div class="search-row">
+          <input id="searchInput" class="search-input" type="search" placeholder="Search posts by title, summary, or tag..." aria-label="Search posts" />
+          <button id="clearFiltersBtn" class="clear-btn" type="button" style="display:none;">Clear</button>
+        </div>
+        <div class="tag-filters">
+          <div id="tagPills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          <span id="filterCount" class="filter-count"></span>
+        </div>
+      </div>
       <ul id="postList" class="post-list">
         <li class="post-item">
           <a class="post-link" href="posts/planning-road-trip.html">
@@ -247,17 +334,77 @@
       </details>`;
     }
 
+    function getPostTags(p) {
+      if (Array.isArray(p.tags) && p.tags.length > 0) {
+        return p.tags.map(t => String(t).trim()).filter(Boolean);
+      }
+      if (p.tag) {
+        return String(p.tag)
+          .replace(/&bull;|&#8226;/g, "•")
+          .split("•")
+          .map(t => t.trim())
+          .filter(Boolean);
+      }
+      return [];
+    }
+
     (async function () {
       const listEl = document.getElementById("postList");
-      try {
-        const res = await fetch("posts.json", { cache: "no-store" });
-        if (!res.ok) return;
-        const posts = await res.json();
-        if (!Array.isArray(posts) || posts.length === 0) {
-          listEl.innerHTML = '<li class="empty">No posts listed in <code>posts.json</code> yet.</li>';
+      const searchEl = document.getElementById("searchInput");
+      const pillsEl = document.getElementById("tagPills");
+      const countEl = document.getElementById("filterCount");
+      const clearBtn = document.getElementById("clearFiltersBtn");
+
+      let allPosts = [];
+      let activeTag = "All";
+
+      function renderTags() {
+        const tagSet = new Set();
+        allPosts.forEach(p => getPostTags(p).forEach(t => tagSet.add(t)));
+        const tags = ["All", ...Array.from(tagSet).sort((a, b) => a.localeCompare(b))];
+        pillsEl.innerHTML = tags.map(t => `
+          <button type="button" class="tag-pill${t === activeTag ? " active" : ""}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>
+        `).join("");
+        pillsEl.querySelectorAll(".tag-pill").forEach(btn => {
+          btn.addEventListener("click", () => {
+            activeTag = btn.dataset.tag || "All";
+            renderTags();
+            renderPosts();
+          });
+        });
+      }
+
+      function renderPosts() {
+        const q = (searchEl?.value || "").trim().toLowerCase();
+        const filtered = allPosts.filter(p => {
+          const tags = getPostTags(p);
+          const tagMatch = activeTag === "All" || tags.includes(activeTag);
+          if (!tagMatch) return false;
+          if (!q) return true;
+          const haystack = [
+            p.title || "",
+            p.summary || "",
+            p.tag || "",
+            tags.join(" "),
+            p.created || ""
+          ].join(" ").toLowerCase();
+          return haystack.includes(q);
+        });
+
+        if (clearBtn) {
+          clearBtn.style.display = (q || activeTag !== "All") ? "inline-block" : "none";
+        }
+        if (countEl) {
+          countEl.textContent = filtered.length === allPosts.length
+            ? `${allPosts.length} ${allPosts.length === 1 ? "post" : "posts"}`
+            : `${filtered.length} of ${allPosts.length} posts`;
+        }
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<li class="empty">No posts match your search or tag filter.</li>';
           return;
         }
-        listEl.innerHTML = posts.map(p => `
+        listEl.innerHTML = filtered.map(p => `
           <li class="post-item">
             <a class="post-link" href="${p.url}">
               <div class="post-meta">${p.tag || ""}${p.created ? ` &bull; Created ${p.created}` : ""}</div>
@@ -267,8 +414,32 @@
             ${renderChangelogTree(p.changelog)}
           </li>
         `).join("");
+      }
+
+      if (searchEl) searchEl.addEventListener("input", renderPosts);
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          if (searchEl) searchEl.value = "";
+          activeTag = "All";
+          renderTags();
+          renderPosts();
+        });
+      }
+
+      try {
+        const res = await fetch("posts.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const posts = await res.json();
+        if (!Array.isArray(posts) || posts.length === 0) {
+          listEl.innerHTML = '<li class="empty">No posts listed in <code>posts.json</code> yet.</li>';
+          if (countEl) countEl.textContent = "0 posts";
+          return;
+        }
+        allPosts = posts;
+        renderTags();
+        renderPosts();
       } catch (e) {
-        // Keep initial link when opened over file://
+        // Keep initial fallback link when opened over file://
       }
     })();
   </script>
