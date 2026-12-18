@@ -964,6 +964,28 @@
       }
     }
 
+  
+    .copy-itinerary-btn {
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: #e2e8f0;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .copy-itinerary-btn:hover {
+      border-color: var(--accent);
+      color: #7dd3fc;
+    }
+    @media print {
+      .copy-itinerary-btn {
+        display: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1220,6 +1242,7 @@
       </div>
       <div class="backup-bar">
         <span style="font-size:0.82rem;color:var(--muted);">Plan Backup (Route, Logistics, Checklist &amp; Emergency Card):</span>
+        <button type="button" onclick="copyItineraryText(this)">Copy Itinerary Text</button>
         <button type="button" onclick="copyShareLink()">Copy Share Link</button>
         <button type="button" onclick="exportPlanJson()">Download Plan JSON</button>
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:0.82rem;background:var(--panel-alt);border:1px solid var(--border);padding:6px 10px;border-radius:8px;">
@@ -1961,7 +1984,10 @@
       if (r.ratedStops === 0) {
         el.innerHTML = `
           <span><strong>Lodging Rollup:</strong> No nightly rates entered yet</span>
-          <span class="lodging-rollup-sub">${r.bookedStops > 0 ? `${r.bookedStops} stop(s) with notes` : "Add rates via + Lodging / Res."}</span>
+          <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="lodging-rollup-sub">${r.bookedStops > 0 ? `${r.bookedStops} stop(s) with notes` : "Add rates via + Lodging / Res."}</span>
+            <button type="button" class="copy-itinerary-btn" onclick="copyItineraryText(this)">Copy Itinerary</button>
+          </span>
         `;
         return;
       }
@@ -1969,8 +1995,110 @@
       const fmtRate = v => "$" + Math.round(v).toLocaleString("en-US");
       el.innerHTML = `
         <span><strong>Lodging Rollup:</strong> ${fmtRate(r.sumNightly)} est. (${r.ratedStops}/${r.totalStops} stops)</span>
-        <span class="lodging-rollup-sub">Avg ${fmtRate(avgRate)}/entry · ${r.bookedStops} logged</span>
+        <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="lodging-rollup-sub">Avg ${fmtRate(avgRate)}/entry · ${r.bookedStops} logged</span>
+          <button type="button" class="copy-itinerary-btn" onclick="copyItineraryText(this)">Copy Itinerary</button>
+        </span>
       `;
+    }
+
+
+    function buildItineraryPlainText() {
+      const monthSel = document.getElementById("travelMonth");
+      const monthNum = monthSel ? Number(monthSel.value) : 12;
+      const monthLabel = monthSel?.selectedOptions?.[0]?.textContent || `Month ${monthNum}`;
+      const avgMph = Math.min(80, Math.max(30, Number(document.getElementById("paceSpeed")?.value) || 55));
+      const bufferPct = Math.min(60, Math.max(0, Number(document.getElementById("paceBuffer")?.value ?? 15)));
+      const bufferMult = 1 + (bufferPct / 100);
+      const totalDays = stops.length ? Math.max(...stops.map(s => Number(s.day) || 1)) : 0;
+
+      let cumMi = 0;
+      let cumHrs = 0;
+      let prevTz = null;
+      const stopLines = [];
+
+      stops.forEach((s, idx) => {
+        const tzInfo = getTimeZoneInfo(s, monthNum);
+        const sunsetStr = estimateSunsetString(s.lat, s.lng, monthNum, tzInfo.offset);
+        const tzShiftText = idx > 0 ? formatClockChange(prevTz, tzInfo) : "";
+        prevTz = tzInfo;
+
+        let driveLine = "Start";
+        if (idx > 0) {
+          const legMi = distMiles(stops[idx - 1], s) * 1.18;
+          const estHrs = (legMi / avgMph) * bufferMult;
+          cumMi += legMi;
+          cumHrs += estHrs;
+          const bufNote = bufferPct > 0 ? ` w/ ${bufferPct}% buf` : "";
+          driveLine = `~${fmt(legMi)} (~${estHrs.toFixed(1)}h${bufNote})${estHrs > 4.5 ? " [Heavy day]" : ""}`;
+        }
+
+        const tzPart = `${tzInfo.code}${tzShiftText ? " · " + tzShiftText : ""} · Sunset ${sunsetStr}`;
+        stopLines.push(`Day ${s.day} — ${s.name}`);
+        stopLines.push(`  Drive: ${driveLine} | ${tzPart}`);
+
+        const ldg = normalizeLodging(s.lodging);
+        if (hasLodgingData(ldg)) {
+          const details = [];
+          if (ldg.conf) details.push(`Conf: ${ldg.conf}`);
+          if (ldg.cancelBy) details.push(`Cancel/Check: ${ldg.cancelBy}`);
+          if (ldg.rate) details.push(`Rate: ${ldg.rate}`);
+          stopLines.push(`  Lodging: ${ldg.name || "Reserved stay"}${details.length ? " (" + details.join(" · ") + ")" : ""}`);
+        }
+      });
+
+      const r = computeLodgingRollup();
+      const fmtRate = v => "$" + Math.round(v).toLocaleString("en-US");
+      const ldgSummary = r.ratedStops > 0
+        ? `${fmtRate(r.sumNightly)} est. (${r.ratedStops}/${r.totalStops} stops rated, avg ${fmtRate(r.sumNightly / r.ratedStops)}/entry)`
+        : (r.bookedStops > 0 ? `${r.bookedStops} stop(s) with notes, no rates yet` : "No lodging rates entered yet");
+
+      const header = [
+        "US FAMILY ROAD TRIP — ITINERARY & LODGING SHEET",
+        `Summary: ${stops.length} stops · ${totalDays} days · ~${fmt(cumMi)} (~${cumHrs.toFixed(1)}h drive at ${avgMph} mph, ${bufferPct}% buffer) · ${monthLabel}`,
+        `Lodging Rollup: ${ldgSummary}`,
+        ""
+      ];
+      return header.concat(stopLines).join("\n");
+    }
+
+    function copyItineraryText(btnEl) {
+      const text = buildItineraryPlainText();
+      const origLabel = btnEl ? btnEl.textContent : "";
+      const finish = (ok) => {
+        if (btnEl) {
+          btnEl.textContent = ok ? "Copied!" : "Copy failed";
+          setTimeout(() => { btnEl.textContent = origLabel; }, 1800);
+        }
+        if (typeof setEmergencyStatus === "function") {
+          setEmergencyStatus(ok ? "Itinerary & lodging sheet copied to clipboard!" : "Could not copy itinerary text.");
+        }
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => finish(true)).catch(() => {
+          fallbackCopyText(text, finish);
+        });
+      } else {
+        fallbackCopyText(text, finish);
+      }
+    }
+
+    function fallbackCopyText(text, cb) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        cb(ok);
+      } catch (e) {
+        cb(false);
+      }
     }
 
     function toggleLodgingEditor(ev, idx) {

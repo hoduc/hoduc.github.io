@@ -6,8 +6,12 @@
     "summary": "Family visiting wanting to do a road trip or something \u2014 preplanning route, national park stops, weather, tickets, and hotel ideas.",
     "url": "posts/planning-road-trip.html",
     "created": "2026-12-12",
-    "updated": "2026-12-17",
+    "updated": "2026-12-18",
     "changelog": [
+      {
+        "date": "2026-12-18",
+        "text": "Add one-click plain-text itinerary and lodging sheet copy"
+      },
       {
         "date": "2026-12-17",
         "text": "Add per-stop lodging cost rollup and budget integration"
