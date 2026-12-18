@@ -1931,17 +1931,20 @@
 
     function normalizeLodging(l) {
       const obj = (l && typeof l === "object") ? l : {};
+      const parsedNights = Math.round(Number(obj.nights));
+      const nights = Number.isFinite(parsedNights) && parsedNights >= 1 ? parsedNights : 1;
       return {
         name: String(obj.name || "").trim(),
         conf: String(obj.conf || "").trim(),
         cancelBy: String(obj.cancelBy || "").trim(),
-        rate: String(obj.rate || "").trim()
+        rate: String(obj.rate || "").trim(),
+        nights
       };
     }
 
     function hasLodgingData(l) {
       const n = normalizeLodging(l);
-      return Boolean(n.name || n.conf || n.cancelBy || n.rate);
+      return Boolean(n.name || n.conf || n.cancelBy || n.rate || n.nights > 1);
     }
 
     function escapeLodgingAttr(str) {
@@ -1962,7 +1965,8 @@
     }
 
     function computeLodgingRollup() {
-      let sumNightly = 0;
+      let sumTotal = 0;
+      let totalNights = 0;
       let ratedStops = 0;
       let bookedStops = 0;
       stops.forEach(s => {
@@ -1970,11 +1974,13 @@
         if (hasLodgingData(ldg)) bookedStops += 1;
         const rate = parseLodgingRate(ldg.rate);
         if (rate > 0) {
-          sumNightly += rate;
+          const n = ldg.nights || 1;
+          sumTotal += rate * n;
+          totalNights += n;
           ratedStops += 1;
         }
       });
-      return { sumNightly, ratedStops, bookedStops, totalStops: stops.length };
+      return { sumNightly: sumTotal, totalNights, ratedStops, bookedStops, totalStops: stops.length };
     }
 
     function renderLodgingRollup() {
@@ -1991,12 +1997,13 @@
         `;
         return;
       }
-      const avgRate = r.sumNightly / r.ratedStops;
+      const avgRate = r.totalNights > 0 ? (r.sumNightly / r.totalNights) : (r.sumNightly / r.ratedStops);
       const fmtRate = v => "$" + Math.round(v).toLocaleString("en-US");
+      const nightsLabel = r.totalNights === 1 ? "1 night" : `${r.totalNights} nights`;
       el.innerHTML = `
-        <span><strong>Lodging Rollup:</strong> ${fmtRate(r.sumNightly)} est. (${r.ratedStops}/${r.totalStops} stops)</span>
+        <span><strong>Lodging Rollup:</strong> ${fmtRate(r.sumNightly)} est. (${nightsLabel} across ${r.ratedStops}/${r.totalStops} stops)</span>
         <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="lodging-rollup-sub">Avg ${fmtRate(avgRate)}/entry · ${r.bookedStops} logged</span>
+          <span class="lodging-rollup-sub">Avg ${fmtRate(avgRate)}/night · ${r.bookedStops} logged</span>
           <button type="button" class="copy-itinerary-btn" onclick="copyItineraryText(this)">Copy Itinerary</button>
         </span>
       `;
@@ -2040,9 +2047,18 @@
         const ldg = normalizeLodging(s.lodging);
         if (hasLodgingData(ldg)) {
           const details = [];
+          const n = ldg.nights || 1;
+          if (n > 1) details.push(`${n} nights`);
           if (ldg.conf) details.push(`Conf: ${ldg.conf}`);
           if (ldg.cancelBy) details.push(`Cancel/Check: ${ldg.cancelBy}`);
-          if (ldg.rate) details.push(`Rate: ${ldg.rate}`);
+          if (ldg.rate) {
+            const parsedRate = parseLodgingRate(ldg.rate);
+            if (parsedRate > 0 && n > 1) {
+              details.push(`Rate: ${ldg.rate} × ${n} = $${Math.round(parsedRate * n).toLocaleString("en-US")}`);
+            } else {
+              details.push(`Rate: ${ldg.rate}`);
+            }
+          }
           stopLines.push(`  Lodging: ${ldg.name || "Reserved stay"}${details.length ? " (" + details.join(" · ") + ")" : ""}`);
         }
       });
@@ -2050,7 +2066,7 @@
       const r = computeLodgingRollup();
       const fmtRate = v => "$" + Math.round(v).toLocaleString("en-US");
       const ldgSummary = r.ratedStops > 0
-        ? `${fmtRate(r.sumNightly)} est. (${r.ratedStops}/${r.totalStops} stops rated, avg ${fmtRate(r.sumNightly / r.ratedStops)}/entry)`
+        ? `${fmtRate(r.sumNightly)} est. (${r.totalNights} night${r.totalNights === 1 ? "" : "s"} across ${r.ratedStops}/${r.totalStops} stops, avg ${fmtRate(r.sumNightly / Math.max(1, r.totalNights))}/night)`
         : (r.bookedStops > 0 ? `${r.bookedStops} stop(s) with notes, no rates yet` : "No lodging rates entered yet");
 
       const header = [
@@ -2116,11 +2132,13 @@
       const confVal = document.getElementById(`ldgConf-${idx}`)?.value || "";
       const cancelVal = document.getElementById(`ldgCancel-${idx}`)?.value || "";
       const rateVal = document.getElementById(`ldgRate-${idx}`)?.value || "";
+      const nightsVal = document.getElementById(`ldgNights-${idx}`)?.value || "1";
       stops[idx].lodging = normalizeLodging({
         name: nameVal,
         conf: confVal,
         cancelBy: cancelVal,
-        rate: rateVal
+        rate: rateVal,
+        nights: nightsVal
       });
       localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       renderList();
@@ -2131,7 +2149,7 @@
     function clearLodgingForStop(ev, idx) {
       if (ev) ev.stopPropagation();
       if (!stops[idx]) return;
-      stops[idx].lodging = { name: "", conf: "", cancelBy: "", rate: "" };
+      stops[idx].lodging = { name: "", conf: "", cancelBy: "", rate: "", nights: 1 };
       localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       renderList();
       renderLodgingRollup();
@@ -2187,9 +2205,18 @@
         const ldg = normalizeLodging(s.lodging);
         const hasLdg = hasLodgingData(ldg);
         const ldgParts = [];
+        const ldgNights = ldg.nights || 1;
+        if (ldgNights > 1) ldgParts.push(`${ldgNights} nights`);
         if (ldg.conf) ldgParts.push(`Conf: ${escapeLodgingAttr(ldg.conf)}`);
         if (ldg.cancelBy) ldgParts.push(`Cancel/Check: ${escapeLodgingAttr(ldg.cancelBy)}`);
-        if (ldg.rate) ldgParts.push(`Rate: ${escapeLodgingAttr(ldg.rate)}`);
+        if (ldg.rate) {
+          const parsedR = parseLodgingRate(ldg.rate);
+          if (parsedR > 0 && ldgNights > 1) {
+            ldgParts.push(`Rate: ${escapeLodgingAttr(ldg.rate)} × ${ldgNights} = $${Math.round(parsedR * ldgNights).toLocaleString("en-US")}`);
+          } else {
+            ldgParts.push(`Rate: ${escapeLodgingAttr(ldg.rate)}`);
+          }
+        }
         const lodgingSummaryHtml = hasLdg
           ? `<div class="lodging-summary">
                <div><strong>Lodging:</strong> ${escapeLodgingAttr(ldg.name || "Reserved stay")}</div>
@@ -2203,6 +2230,7 @@
             <input id="ldgConf-${idx}" type="text" placeholder="Confirmation #" value="${escapeLodgingAttr(ldg.conf)}" />
             <input id="ldgCancel-${idx}" type="text" placeholder="Cancel cutoff / check-in" value="${escapeLodgingAttr(ldg.cancelBy)}" />
             <input id="ldgRate-${idx}" type="text" placeholder="Nightly rate (e.g. $185)" value="${escapeLodgingAttr(ldg.rate)}" />
+            <input id="ldgNights-${idx}" type="number" min="1" max="30" step="1" placeholder="Nights" title="Number of nights at this stop" value="${ldg.nights || 1}" />
             <div class="lodging-editor-actions">
               ${hasLdg ? `<button type="button" onclick="clearLodgingForStop(event, ${idx})">Clear</button>` : ""}
               <button type="button" class="primary" onclick="saveLodgingForStop(event, ${idx})">Save Lodging</button>
@@ -2864,7 +2892,7 @@
       document.getElementById("bFuelDetail").textContent = `${gallons.toFixed(1)} gal across ~${Math.round(miles).toLocaleString("en-US")} mi`;
       document.getElementById("bFixedUsd").textContent = fmtMoney(fixedUsd);
       document.getElementById("bFixedDetail").textContent = useStopRates
-        ? `Stop lodging ($${Math.round(lodgingTotal).toLocaleString("en-US")} across ${ldgRollup.ratedStops} stops) + car + parks`
+        ? `Stop lodging ($${Math.round(lodgingTotal).toLocaleString("en-US")} for ${ldgRollup.totalNights} night${ldgRollup.totalNights === 1 ? "" : "s"} across ${ldgRollup.ratedStops} stops) + car + parks`
         : `${nights} nights ($${Math.round(lodgingTotal).toLocaleString("en-US")}) + car + parks`;
       document.getElementById("bFoodUsd").textContent = fmtMoney(foodUsd);
       document.getElementById("bFoodDetail").textContent = `${totalDays} days @ $${Math.round(state.dailyFood)}/day`;

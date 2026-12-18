@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-18",
+        "text": "Add nights-at-stop support to lodging rollup and trip budget"
+      },
+      {
+        "date": "2026-12-18",
         "text": "Add one-click plain-text itinerary and lodging sheet copy"
       },
       {
