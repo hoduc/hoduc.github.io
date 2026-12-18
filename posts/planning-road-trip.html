@@ -986,6 +986,67 @@
       }
     }
 
+  
+    .lodging-warnings {
+      display: none;
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .lodging-warnings strong {
+      color: #fbbf24;
+    }
+    .lodging-warnings ul {
+      margin: 4px 0 0 18px;
+      padding: 0;
+    }
+    body.road-mode .lodging-warnings.has-warnings { display: block; }
+    .unbooked-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .cancel-pill {
+      display: inline-block;
+      margin-top: 4px;
+      margin-left: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #fed7aa;
+      background: rgba(234, 88, 12, 0.2);
+      border: 1px solid rgba(234, 88, 12, 0.45);
+    }
+    @media print {
+      .lodging-warnings.has-warnings {
+        display: block !important;
+        background: #fffbeb !important;
+        color: #78350f !important;
+        border-color: #d97706 !important;
+      }
+      .lodging-warnings strong {
+        color: #92400e !important;
+      }
+      .unbooked-pill,
+      .cancel-pill {
+        background: #fffbeb !important;
+        color: #92400e !important;
+        border-color: #d97706 !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1091,6 +1152,7 @@
             <label title="Extra time buffer for gas, food, and rest stops">Buffer <input id="paceBuffer" type="number" min="0" max="60" step="5" value="15">%</label>
           </div>
           <div id="lodgingRollup" class="lodging-rollup" aria-label="Per-stop lodging cost summary"></div>
+          <div id="lodgingWarnings" class="lodging-warnings" aria-live="polite"></div>
           <div id="stopsList" class="stops-list"></div>
         </div>
         <div id="map"></div>
@@ -1987,6 +2049,7 @@
       const el = document.getElementById("lodgingRollup");
       if (!el) return;
       const r = computeLodgingRollup();
+      if (typeof renderLodgingWarnings === "function") renderLodgingWarnings();
       if (r.ratedStops === 0) {
         el.innerHTML = `
           <span><strong>Lodging Rollup:</strong> No nightly rates entered yet</span>
@@ -2009,6 +2072,41 @@
       `;
     }
 
+
+
+    function computeLodgingWarnings() {
+      const unbooked = [];
+      const cancelNotes = [];
+      stops.forEach((s, idx) => {
+        const ldg = normalizeLodging(s.lodging);
+        if (!hasLodgingData(ldg)) {
+          unbooked.push(`Day ${s.day}: ${s.name}`);
+        } else if (ldg.cancelBy) {
+          cancelNotes.push(`Day ${s.day} (${s.name}): ${ldg.cancelBy}`);
+        }
+      });
+      return { unbooked, cancelNotes };
+    }
+
+    function renderLodgingWarnings() {
+      const el = document.getElementById("lodgingWarnings");
+      if (!el) return;
+      const w = computeLodgingWarnings();
+      if (w.unbooked.length === 0 && w.cancelNotes.length === 0) {
+        el.className = "lodging-warnings";
+        el.innerHTML = "";
+        return;
+      }
+      const parts = [];
+      if (w.cancelNotes.length > 0) {
+        parts.push(`<div><strong>Cancellation / Check-in Cutoffs (${w.cancelNotes.length}):</strong><ul>${w.cancelNotes.map(n => `<li>${escapeLodgingAttr(n)}</li>`).join("")}</ul></div>`);
+      }
+      if (w.unbooked.length > 0) {
+        parts.push(`<div style="margin-top:${w.cancelNotes.length ? "6px" : "0"};"><strong>Unbooked Stops (${w.unbooked.length}/${stops.length}):</strong> ${escapeLodgingAttr(w.unbooked.join(" · "))}</div>`);
+      }
+      el.className = "lodging-warnings has-warnings";
+      el.innerHTML = parts.join("");
+    }
 
     function buildItineraryPlainText() {
       const monthSel = document.getElementById("travelMonth");
@@ -2222,6 +2320,9 @@
                <div><strong>Lodging:</strong> ${escapeLodgingAttr(ldg.name || "Reserved stay")}</div>
                ${ldgParts.length ? `<div class="lodging-meta">${ldgParts.join(" · ")}</div>` : ""}
              </div>`
+          : `<div class="unbooked-pill">No lodging logged</div>`;
+        const cancelWarnPill = (hasLdg && ldg.cancelBy)
+          ? `<span class="cancel-pill">Cutoff: ${escapeLodgingAttr(ldg.cancelBy)}</span>`
           : "";
         const lodgingEditorHtml = `
           <button type="button" class="lodging-btn" onclick="toggleLodgingEditor(event, ${idx})">${hasLdg ? "Edit Lodging" : "+ Lodging / Res."}</button>
@@ -2244,7 +2345,7 @@
           <div>${badgeHtml}</div>
           ${legHtml}
           <div class="stop-notes">${s.notes || ""}</div>
-          ${lodgingSummaryHtml}
+          ${lodgingSummaryHtml}${cancelWarnPill}
           ${lodgingEditorHtml}
         `;
         div.onclick = () => {
