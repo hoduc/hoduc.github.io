@@ -1047,6 +1047,82 @@
       }
     }
 
+  
+    /* Trip-Ready Dry Run Audit Panel */
+    .dry-run-panel {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.02);
+    }
+    .dry-run-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .dry-run-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .dry-run-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .dry-run-badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .dry-run-badge.ok { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .dry-run-badge.warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .dry-run-badge.fail { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+    .dry-run-list {
+      list-style: none;
+      margin: 0 0 10px 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+    .dry-run-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel, #fff);
+    }
+    .dry-run-item.ok { border-left: 4px solid #10b981; }
+    .dry-run-item.warn { border-left: 4px solid #f59e0b; }
+    .dry-run-item.fail { border-left: 4px solid #ef4444; }
+    .dry-run-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .dry-run-jump {
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+    .dry-run-fallback {
+      width: 100%;
+      min-height: 110px;
+      margin-top: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+    }
+
   </style>
 </head>
 <body>
@@ -1312,6 +1388,21 @@
           <input id="importPlanInput" type="file" accept=".json,application/json" style="display:none;" onchange="importPlanJson(event)" />
         </label>
         <span id="emergencyStatus" style="font-size:0.82rem;color:var(--accent);"></span>
+      </div>
+    
+      <div id="dryRunPanel" class="dry-run-panel" aria-label="Trip-Ready Dry Run Audit">
+        <div class="dry-run-head">
+          <h3 class="dry-run-title">Trip-Ready Dry Run</h3>
+          <div id="dryRunBadges" class="dry-run-badges"></div>
+        </div>
+        <ul id="dryRunList" class="dry-run-list"></ul>
+        <div class="dry-run-actions">
+          <button type="button" class="btn btn-sm" id="runDryRunBtn">Run Dry Run</button>
+          <button type="button" class="btn btn-sm" id="jumpFirstIssueBtn">Jump to First Issue</button>
+          <button type="button" class="btn btn-sm" id="copyDryRunBtn">Copy Readiness Report</button>
+          <span id="dryRunStatus" class="muted" style="font-size:0.8rem;"></span>
+        </div>
+        <textarea id="dryRunFallback" class="dry-run-fallback" style="display:none;" readonly aria-label="Readiness report copy fallback"></textarea>
       </div>
     </section>
 
@@ -2046,6 +2137,7 @@
     }
 
     function renderLodgingRollup() {
+      if (typeof renderDryRunAudit === 'function') setTimeout(renderDryRunAudit, 0);
       const el = document.getElementById("lodgingRollup");
       if (!el) return;
       const r = computeLodgingRollup();
@@ -3101,6 +3193,188 @@
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("../sw.js").catch(() => {});
       });
-    }</script>
+    }
+    function collectDryRunChecks() {
+      const checks = [];
+      const stops = Array.isArray(window.ROUTE_STOPS) ? window.ROUTE_STOPS : [];
+      const lodgingMap = (typeof loadLodgingMap === "function") ? loadLodgingMap() : {};
+
+      let unbooked = 0;
+      let missingConf = 0;
+      let missingCutoff = 0;
+      let totalNights = 0;
+
+      stops.forEach((s, i) => {
+        const key = (s && (s.id || s.name)) || String(i);
+        const rec = lodgingMap[key] || lodgingMap[s && s.name] || {};
+        const hotel = String(rec.hotel || rec.name || "").trim();
+        const conf = String(rec.conf || rec.confirmation || "").trim();
+        const cutoff = String(rec.cutoff || rec.cancel || "").trim();
+        const nights = Math.max(0, Number(rec.nights || 0) || 0);
+        totalNights += nights;
+        if (!hotel) unbooked += 1;
+        else {
+          if (!conf) missingConf += 1;
+          if (!cutoff) missingCutoff += 1;
+        }
+      });
+
+      if (stops.length === 0) {
+        checks.push({ status: "warn", label: "Route stops", detail: "No stops loaded yet.", target: "#lodgingRollup" });
+      } else if (unbooked === 0) {
+        checks.push({ status: "ok", label: "Lodging bookings", detail: `All ${stops.length} stops have a hotel/campsite name.`, target: "#lodgingRollup" });
+      } else {
+        checks.push({ status: "fail", label: "Lodging bookings", detail: `${unbooked} of ${stops.length} stops missing lodging name.`, target: "#lodgingWarnings" });
+      }
+
+      if (missingConf === 0) {
+        checks.push({ status: "ok", label: "Confirmation codes", detail: "Booked stops include confirmation numbers.", target: "#lodgingRollup" });
+      } else {
+        checks.push({ status: "warn", label: "Confirmation codes", detail: `${missingConf} booked stop(s) missing confirmation #.`, target: "#lodgingRollup" });
+      }
+
+      if (missingCutoff === 0) {
+        checks.push({ status: "ok", label: "Cancellation cutoffs", detail: "Check-in/cancellation notes recorded.", target: "#lodgingWarnings" });
+      } else {
+        checks.push({ status: "warn", label: "Cancellation cutoffs", detail: `${missingCutoff} booked stop(s) missing cutoff info.`, target: "#lodgingWarnings" });
+      }
+
+      checks.push({
+        status: totalNights > 0 ? "ok" : "warn",
+        label: "Multi-night coverage",
+        detail: `${totalNights} total night(s) logged across ${stops.length} stop(s).`,
+        target: "#budget-section"
+      });
+
+      const emergInputs = Array.from(document.querySelectorAll("#emergency-section input, #emergency-section textarea"))
+        .filter((el) => el.id !== "dryRunFallback");
+      const filledEmerg = emergInputs.filter((el) => String(el.value || "").trim().length > 0).length;
+      checks.push({
+        status: filledEmerg >= 2 ? "ok" : "warn",
+        label: "Emergency & roadside card",
+        detail: `${filledEmerg} contact field(s) filled.`,
+        target: "#emergency-section"
+      });
+
+      const boxes = Array.from(document.querySelectorAll('#checklist-section input[type="checkbox"]'));
+      const checkedCount = boxes.filter((b) => b.checked).length;
+      checks.push({
+        status: boxes.length === 0 ? "warn" : (checkedCount === boxes.length ? "ok" : "warn"),
+        label: "Preplanning checklist",
+        detail: boxes.length ? `${checkedCount} / ${boxes.length} items checked.` : "No checklist items found.",
+        target: "#checklist-section"
+      });
+
+      const swSupported = ("serviceWorker" in navigator);
+      checks.push({
+        status: swSupported ? "ok" : "warn",
+        label: "Offline shell & share links",
+        detail: swSupported ? "Service Worker supported; #plan= hash & JSON backup ready." : "JSON backup & #plan= hash ready (SW unavailable).",
+        target: ".backup-bar"
+      });
+
+      return checks;
+    }
+
+    function renderDryRunAudit() {
+      const listEl = document.getElementById("dryRunList");
+      const badgesEl = document.getElementById("dryRunBadges");
+      const jumpBtn = document.getElementById("jumpFirstIssueBtn");
+      if (!listEl || !badgesEl) return;
+
+      const checks = collectDryRunChecks();
+      const okCount = checks.filter((c) => c.status === "ok").length;
+      const warnCount = checks.filter((c) => c.status === "warn").length;
+      const failCount = checks.filter((c) => c.status === "fail").length;
+
+      badgesEl.innerHTML = [
+        `<span class="dry-run-badge ok">${okCount}/${checks.length} Ready</span>`,
+        warnCount ? `<span class="dry-run-badge warn">${warnCount} Warning${warnCount > 1 ? "s" : ""}</span>` : "",
+        failCount ? `<span class="dry-run-badge fail">${failCount} Missing</span>` : ""
+      ].join("");
+
+      listEl.innerHTML = checks.map((c) => {
+        const icon = c.status === "ok" ? "PASS" : (c.status === "fail" ? "MISSING" : "CHECK");
+        return `
+          <li class="dry-run-item ${c.status}" data-target="${c.target}">
+            <div><strong>[${icon}] ${c.label}:</strong> ${c.detail}</div>
+            <button type="button" class="btn btn-sm dry-run-jump" data-jump="${c.target}">Go</button>
+          </li>
+        `;
+      }).join("");
+
+      const firstIssue = checks.find((c) => c.status !== "ok");
+      if (jumpBtn) {
+        jumpBtn.disabled = !firstIssue;
+        jumpBtn.dataset.target = firstIssue ? firstIssue.target : "";
+      }
+
+      listEl.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sel = btn.getAttribute("data-jump");
+          const target = sel && document.querySelector(sel);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+    }
+
+    function formatDryRunReport() {
+      const checks = collectDryRunChecks();
+      const lines = ["TRIP-READY DRY RUN REPORT", "======================="];
+      checks.forEach((c) => {
+        lines.push(`- [${c.status.toUpperCase()}] ${c.label}: ${c.detail}`);
+      });
+      return lines.join("\n");
+    }
+
+    function wireDryRunAudit() {
+      const runBtn = document.getElementById("runDryRunBtn");
+      const jumpBtn = document.getElementById("jumpFirstIssueBtn");
+      const copyBtn = document.getElementById("copyDryRunBtn");
+      const statusEl = document.getElementById("dryRunStatus");
+      const fallbackEl = document.getElementById("dryRunFallback");
+
+      if (runBtn) runBtn.addEventListener("click", () => {
+        renderDryRunAudit();
+        if (statusEl) statusEl.textContent = "Audit refreshed.";
+      });
+      if (jumpBtn) jumpBtn.addEventListener("click", () => {
+        const sel = jumpBtn.dataset.target;
+        const target = sel && document.querySelector(sel);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      if (copyBtn) copyBtn.addEventListener("click", async () => {
+        const report = formatDryRunReport();
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(report); copied = true; } catch (_) {}
+        }
+        if (copied) {
+          if (statusEl) statusEl.textContent = "Readiness report copied.";
+          if (fallbackEl) fallbackEl.style.display = "none";
+        } else if (fallbackEl) {
+          fallbackEl.value = report;
+          fallbackEl.style.display = "block";
+          fallbackEl.select();
+          if (statusEl) statusEl.textContent = "Clipboard restricted—report selected below.";
+        }
+      });
+
+      document.addEventListener("change", (e) => {
+        if (e.target && e.target.closest("#checklist-section, #emergency-section, #lodgingRollup")) {
+          renderDryRunAudit();
+        }
+      });
+
+      renderDryRunAudit();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", wireDryRunAudit);
+    } else {
+      wireDryRunAudit();
+    }
+
+  </script>
 </body>
 </html>

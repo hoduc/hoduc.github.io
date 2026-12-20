@@ -1,4 +1,4 @@
-const CACHE_NAME = "roadtrip-blog-shell-v47";
+const CACHE_NAME = "roadtrip-blog-shell-v48";
 const CORE_ASSETS = [
   "./",
   "./index.html",

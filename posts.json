@@ -6,8 +6,12 @@
     "summary": "Family visiting wanting to do a road trip or something \u2014 preplanning route, national park stops, weather, tickets, and hotel ideas.",
     "url": "posts/planning-road-trip.html",
     "created": "2026-12-12",
-    "updated": "2026-12-18",
+    "updated": "2026-12-19",
     "changelog": [
+      {
+        "date": "2026-12-19",
+        "text": "Add Trip-Ready Dry Run audit panel and bump cache to v48"
+      },
       {
         "date": "2026-12-18",
         "text": "Add lodging cutoff and unbooked stop warnings for Road Mode and print"
