@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-19",
+        "text": "Add rough web-estimate trip budget banner and reliable render hooks for all routes"
+      },
+      {
+        "date": "2026-12-19",
         "text": "Add Florida-only and Gulf/Atlantic+Florida presets to routeSelect dropdown"
       },
       {
