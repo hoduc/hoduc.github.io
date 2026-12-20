@@ -3224,49 +3224,75 @@
 
     function loadPlanFromUrlHash() {
       const hash = window.location.hash || "";
-      if (!hash.startsWith("#plan=")) return;
+      if (!hash.startsWith("#plan=")) return false;
+
+      const safeSetStorage = (key, value) => {
+        try {
+          localStorage.setItem(key, value);
+        } catch (storageErr) {
+          console.warn("[plan-hash] localStorage write failed:", key, storageErr);
+        }
+      };
+
       try {
-        const encoded = hash.slice(6);
+        const encoded = decodeURIComponent(hash.slice(6)).trim();
         const data = decodeStateFromHash(encoded);
-        if (!data || typeof data !== "object") return;
-        if (data.preset && PRESETS && PRESETS[data.preset]) {
+        if (!data || typeof data !== "object") return false;
+
+        if (data.preset && typeof PRESETS === "object" && PRESETS[data.preset]) {
           currentPreset = data.preset;
-          localStorage.setItem("roadtrip_plan_preset_v1", currentPreset);
+          safeSetStorage("roadtrip_plan_preset_v1", currentPreset);
           const sel = document.getElementById("routeSelect");
           if (sel) sel.value = currentPreset;
         }
         if (Array.isArray(data.stops) && data.stops.length >= 2) {
-          stops = data.stops.map(st => ({ ...st, lodging: normalizeLodging(st.lodging) }));
-          localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
+          stops = data.stops.map(st => ({
+            ...st,
+            lodging: typeof normalizeLodging === "function" ? normalizeLodging(st.lodging) : st.lodging
+          }));
+          safeSetStorage("roadtrip_plan_stops_v2", JSON.stringify(stops));
         }
         if (data.logistics && typeof data.logistics === "object") {
-          localStorage.setItem("roadtrip_logistics_v1", JSON.stringify(data.logistics));
+          safeSetStorage("roadtrip_logistics_v1", JSON.stringify(data.logistics));
+          if (typeof syncLogisticsFromStorage === "function") syncLogisticsFromStorage();
         }
         if (data.budget && typeof data.budget === "object") {
-          localStorage.setItem("roadtrip_budget_v1", JSON.stringify(data.budget));
+          safeSetStorage("roadtrip_budget_v1", JSON.stringify(data.budget));
+          if (typeof syncBudgetFromStorage === "function") syncBudgetFromStorage();
         }
         if (data.checks && typeof data.checks === "object") {
           checkedState = data.checks;
-          localStorage.setItem("roadtrip_family_checks_v1", JSON.stringify(checkedState));
+          safeSetStorage("roadtrip_family_checks_v1", JSON.stringify(checkedState));
+          if (typeof renderChecklist === "function") renderChecklist();
         }
         if (data.emergency && typeof data.emergency === "object") {
-          localStorage.setItem("roadtrip_emergency_v1", JSON.stringify(data.emergency));
+          safeSetStorage("roadtrip_emergency_v1", JSON.stringify(data.emergency));
         }
         if (typeof data.roadMode === "boolean") {
           roadModeActive = data.roadMode;
-          localStorage.setItem("roadtrip_road_mode_v1", String(roadModeActive));
+          safeSetStorage("roadtrip_road_mode_v1", String(roadModeActive));
         }
+        if (typeof renderList === "function") renderList();
         if (typeof renderRouteBenchmark === "function") renderRouteBenchmark(currentPreset);
         if (typeof renderParkGuides === "function") renderParkGuides();
+        if (typeof draw === "function") draw();
+
         // Clean hash so reloads keep using localStorage cleanly
         if (window.history && window.history.replaceState) {
           window.history.replaceState(null, "", window.location.href.split("#")[0]);
         }
         setTimeout(() => {
-          setEmergencyStatus("Loaded shared trip plan from link!");
+          if (typeof setEmergencyStatus === "function") {
+            setEmergencyStatus("Loaded shared trip plan from link!");
+          }
         }, 120);
+        return true;
       } catch (err) {
-        setEmergencyStatus("Invalid share link data; loaded local saved plan instead.");
+        console.error("[plan-hash] loadPlanFromUrlHash failed:", err);
+        if (typeof setEmergencyStatus === "function") {
+          setEmergencyStatus("Invalid share link data; loaded local saved plan instead.");
+        }
+        return false;
       }
     }
 
@@ -3878,7 +3904,13 @@
       wireOfflineMapMeta();
     }
 
-  </script>
+  
+    document.addEventListener("DOMContentLoaded", () => {
+      if ((window.location.hash || "").startsWith("#plan=")) {
+        loadPlanFromUrlHash();
+      }
+    });
+</script>
 
     
 

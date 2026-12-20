@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-19",
+        "text": "Fix #plan= cold-load hydration and bump SW cache to v49-v21"
+      },
+      {
+        "date": "2026-12-19",
         "text": "Persist currentPreset in localStorage, sync routeSelect on boot, and add share fallback"
       },
       {
