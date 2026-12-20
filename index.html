@@ -253,7 +253,8 @@
 ├── 2026-12-19/
 │   ├── Add Trip-Ready Dry Run audit panel and bump cache to v48
 │   ├── Add icon-free PWA manifest and minimal offline map reminder (v49)
-│   └── Add stale-date and corridor-note audit to dryRunPanel offline map check
+│   ├── Add stale-date and corridor-note audit to dryRunPanel offline map check
+│   └── Add non-intrusive Service Worker update banner (SKIP_WAITING)
 ├── 2026-12-18/
 │   ├── Add one-click plain-text itinerary and lodging sheet copy
 │   ├── Add nights-at-stop support to lodging rollup and trip budget
@@ -455,9 +456,95 @@
     })();
   </script>
 <script>if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
+      (function () {
+        let refreshing = false;
+        let waitingWorker = null;
+
+        function showSwUpdateBanner(worker) {
+          waitingWorker = worker;
+          if (document.getElementById("swUpdateBanner")) return;
+          const bar = document.createElement("div");
+          bar.id = "swUpdateBanner";
+          bar.setAttribute("role", "status");
+          bar.setAttribute("aria-live", "polite");
+          bar.style.cssText = [
+            "position:fixed",
+            "left:16px",
+            "right:16px",
+            "bottom:16px",
+            "max-width:420px",
+            "margin:0 auto",
+            "z-index:9999",
+            "display:flex",
+            "align-items:center",
+            "justify-content:space-between",
+            "gap:10px",
+            "padding:10px 14px",
+            "border-radius:10px",
+            "background:#0f172a",
+            "color:#f8fafc",
+            "border:1px solid #334155",
+            "box-shadow:0 8px 24px rgba(0,0,0,0.35)",
+            "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+            "font-size:0.86rem"
+          ].join(";");
+
+          const msg = document.createElement("span");
+          msg.textContent = "A newer version is ready.";
+
+          const actions = document.createElement("div");
+          actions.style.cssText = "display:flex;align-items:center;gap:6px;flex-shrink:0;";
+
+          const reloadBtn = document.createElement("button");
+          reloadBtn.type = "button";
+          reloadBtn.textContent = "Reload";
+          reloadBtn.style.cssText = "padding:5px 10px;border-radius:6px;border:none;background:#38bdf8;color:#0f172a;font-weight:600;cursor:pointer;font-size:0.82rem;";
+          reloadBtn.addEventListener("click", () => {
+            reloadBtn.disabled = true;
+            reloadBtn.textContent = "Updating...";
+            if (waitingWorker) {
+              waitingWorker.postMessage({ type: "SKIP_WAITING" });
+            } else {
+              window.location.reload();
+            }
+          });
+
+          const dismissBtn = document.createElement("button");
+          dismissBtn.type = "button";
+          dismissBtn.textContent = "Dismiss";
+          dismissBtn.style.cssText = "padding:5px 8px;border-radius:6px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;font-size:0.82rem;";
+          dismissBtn.addEventListener("click", () => bar.remove());
+
+          actions.appendChild(reloadBtn);
+          actions.appendChild(dismissBtn);
+          bar.appendChild(msg);
+          bar.appendChild(actions);
+          document.body.appendChild(bar);
+        }
+
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").then((reg) => {
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              showSwUpdateBanner(reg.waiting);
+            }
+            reg.addEventListener("updatefound", () => {
+              const installing = reg.installing;
+              if (!installing) return;
+              installing.addEventListener("statechange", () => {
+                if (installing.state === "installed" && navigator.serviceWorker.controller) {
+                  showSwUpdateBanner(installing);
+                }
+              });
+            });
+          }).catch(() => {});
+        });
+      })();
     }</script>
 </body>
 </html>
