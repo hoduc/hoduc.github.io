@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-19",
+        "text": "Add stale-date and corridor-note audit to dryRunPanel offline map check"
+      },
+      {
+        "date": "2026-12-19",
         "text": "Add icon-free PWA manifest and minimal offline map reminder (v49)"
       },
       {

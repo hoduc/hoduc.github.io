@@ -3342,13 +3342,31 @@
 
       
       const mapMeta = (typeof loadOfflineMapMeta === "function") ? loadOfflineMapMeta() : {};
+      const mapParts = [];
+      if (mapMeta.bounds) mapParts.push(mapMeta.bounds);
+      if (mapMeta.zoom) mapParts.push(mapMeta.zoom);
+      const mapNote = mapParts.length ? ` (${mapParts.join(" · ")})` : "";
       if (mapMeta.cachedAt) {
-        checks.push({
-          status: "ok",
-          label: "Offline map pre-cache",
-          detail: `Recorded ${mapMeta.cachedAt}${mapMeta.bounds ? ` (${mapMeta.bounds})` : ""}.`,
-          target: "#offlineMapBox"
-        });
+        const parsedMs = Date.parse(mapMeta.cachedAt);
+        const daysOld = Number.isNaN(parsedMs)
+          ? null
+          : Math.floor((Date.now() - parsedMs) / 86400000);
+        if (daysOld !== null && daysOld > 30) {
+          checks.push({
+            status: "warn",
+            label: "Offline map pre-cache",
+            detail: `Pre-cache is ${daysOld} days old (recorded ${mapMeta.cachedAt}${mapNote}); refresh corridor in Maps app before departure.`,
+            target: "#offlineMapBox"
+          });
+        } else {
+          const ageLabel = daysOld === 0 ? "today" : (daysOld !== null && daysOld > 0 ? `${daysOld}d ago` : "");
+          checks.push({
+            status: "ok",
+            label: "Offline map pre-cache",
+            detail: `Recorded ${mapMeta.cachedAt}${ageLabel ? ` (${ageLabel})` : ""}${mapNote}.`,
+            target: "#offlineMapBox"
+          });
+        }
       } else {
         checks.push({
           status: "warn",
