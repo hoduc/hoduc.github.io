@@ -1,4 +1,4 @@
-const CACHE_NAME = "roadtrip-blog-shell-v49";
+const CACHE_NAME = "roadtrip-blog-shell-v49-v20";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -48,7 +48,7 @@ self.addEventListener("fetch", (event) => {
 
   if (isDocOrData) {
     event.respondWith(
-      fetch(req)
+      fetch(req.mode === "navigate" ? new Request(req, { cache: "no-store" }) : req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
