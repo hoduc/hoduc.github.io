@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-19",
+        "text": "Add Florida-only and Gulf/Atlantic+Florida presets to routeSelect dropdown"
+      },
+      {
+        "date": "2026-12-19",
         "text": "Add non-intrusive Service Worker update banner (SKIP_WAITING)"
       },
       {
@@ -132,7 +136,30 @@
     "tags": [
       "Road Trip",
       "Planning",
-      "Gemini AI"
+      "Gemini AI",
+      "Florida",
+      "Theme Parks"
+    ]
+  },
+  {
+    "slug": "florida-theme-parks",
+    "tag": "Post 2 &bull; Route Option",
+    "title": "Florida Theme-Park Circuit: Disney, Universal & LEGOLAND",
+    "summary": "Cross-state approach stops (New Orleans, Savannah) paired with a tight Orlando\u2013Winter Haven park core, Kennedy Space Center, and May/June weather tips.",
+    "url": "posts/florida-theme-parks.html",
+    "created": "2026-12-19",
+    "updated": "2026-12-19",
+    "changelog": [
+      {
+        "date": "2026-12-19",
+        "text": "Added Florida theme-park circuit option with cross-state anchors, park pacing, and May/June storm/flooding prep."
+      }
+    ],
+    "tags": [
+      "Road Trip",
+      "Florida",
+      "Theme Parks",
+      "Planning"
     ]
   }
 ]

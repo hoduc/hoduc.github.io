@@ -1251,6 +1251,8 @@
             <option value="southwest">Southwest Canyons &amp; Parks (14 Days)</option>
             <option value="crosscountry">Coast-to-Coast &amp; Parks (14 Days)</option>
             <option value="pacific">Pacific Coast &amp; Parks (14 Days)</option>
+            <option value="florida">Florida Theme Parks Only (7–10 Days)</option>
+            <option value="southeast_fl">Gulf &amp; Atlantic Loop + Florida (14 Days)</option>
           </select>
           <select id="tileSelect">
             <option value="light">OSM Light</option>
@@ -1441,7 +1443,9 @@
       </div>
     
       
-      <div id="offlineMapBox" class="offline-map-box" aria-label="Offline Map Pre-Cache Reminder">
+          
+
+<div id="offlineMapBox" class="offline-map-box" aria-label="Offline Map Pre-Cache Reminder">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
           <strong style="font-size:0.9rem;">Offline Map Pre-Cache Reminder</strong>
           <span id="offlineMapStatus" class="muted" style="font-size:0.8rem;">Not recorded yet</span>
@@ -1629,6 +1633,110 @@
           weatherUrl: "https://www.weather.gov/lox/",
           hotelsUrl: "https://www.spacelaunchschedule.com/viewing-locations/"
         }
+      ],
+      florida: [
+        {
+          name: "Walt Disney World Resort, FL",
+          lookLike: "Four full-scale theme parks (Magic Kingdom, EPCOT, Hollywood Studios, Animal Kingdom) connected by resort transit.",
+          weatherPlan: "May transitions into wet season; June starts hurricane season (June 1). Expect hot mornings and 30–90 min afternoon/early-evening storms; outdoor rides pause for nearby lightning.",
+          hotels: "Lake Buena Vista, Kissimmee, or on-site Disney resorts for minimal commute.",
+          npsUrl: "https://disneyworld.disney.go.com/",
+          ticketsUrl: "https://disneyworld.disney.go.com/tickets/",
+          weatherUrl: "https://www.weather.gov/mlb/",
+          hotelsUrl: "https://disneyworld.disney.go.com/resorts/"
+        },
+        {
+          name: "Universal Orlando Resort, FL",
+          lookLike: "High-energy thrill coasters, franchise lands, and CityWalk dining right next to Disney.",
+          weatherPlan: "Outdoor coasters and water rides pause quickly during lightning/rain; save indoor dark rides and dining for the 2–6 PM storm window.",
+          hotels: "Stay near International Drive or Universal-area resorts without moving hotels inside Orlando.",
+          npsUrl: "https://www.universalorlando.com/",
+          ticketsUrl: "https://www.universalorlando.com/web/en/us/tickets-packages",
+          weatherUrl: "https://www.weather.gov/mlb/",
+          hotelsUrl: "https://www.universalorlando.com/web/en/us/places-to-stay"
+        },
+        {
+          name: "LEGOLAND Florida Resort, FL",
+          lookLike: "Kid-forward theme park and water play with shaded cypress paths and lighter lines in Winter Haven.",
+          weatherPlan: "High heat index in open queues during May/June; rope-drop outdoor rides and pack ponchos and extra socks.",
+          hotels: "Winter Haven (LEGOLAND area) for 1 breather night between Orlando park days.",
+          npsUrl: "https://www.legoland.com/florida/",
+          ticketsUrl: "https://www.legoland.com/florida/tickets-passes/",
+          weatherUrl: "https://www.weather.gov/tbw/",
+          hotelsUrl: "https://www.legoland.com/florida/places-to-stay/"
+        },
+        {
+          name: "Kennedy Space Center Visitor Complex, FL",
+          lookLike: "Rockets, launch-pad bus tours, and spaceflight exhibits on Merritt Island (Space Coast).",
+          weatherPlan: "Open-air viewing areas heat up quickly; check afternoon lightning forecasts and drive back before rush-hour downpours.",
+          hotels: "Easy day trip from Orlando, or stay in Titusville / Cocoa Beach if tracking a launch window.",
+          npsUrl: "https://www.kennedyspacecenter.com/",
+          ticketsUrl: "https://www.kennedyspacecenter.com/info/tickets",
+          weatherUrl: "https://www.weather.gov/mlb/",
+          hotelsUrl: "https://www.kennedyspacecenter.com/info/directions-and-parking"
+        }
+      ],
+      southeast_fl: [
+        {
+          name: "New Orleans, LA",
+          lookLike: "Historic French Quarter, food, and live music anchor on the Gulf approach into Florida.",
+          weatherPlan: "Warm and humid in May/June with sudden Gulf downpours; clear I-10 driving legs early in the morning.",
+          hotels: "French Quarter or Warehouse District for walkable evenings.",
+          npsUrl: "https://www.neworleans.com/",
+          ticketsUrl: "https://www.neworleans.com/",
+          weatherUrl: "https://www.weather.gov/lix/",
+          hotelsUrl: "https://www.neworleans.com/places-to-stay/"
+        },
+        {
+          name: "Walt Disney World Resort, FL",
+          lookLike: "Orlando theme-park anchor with four distinct parks and resort transit.",
+          weatherPlan: "May–June afternoon thunderstorms (30–90 min) and June 1 hurricane season start; avoid flooded I-4/turnpike ramps.",
+          hotels: "Base near Orlando/Lake Buena Vista for both Disney and Universal.",
+          npsUrl: "https://disneyworld.disney.go.com/",
+          ticketsUrl: "https://disneyworld.disney.go.com/tickets/",
+          weatherUrl: "https://www.weather.gov/mlb/",
+          hotelsUrl: "https://disneyworld.disney.go.com/resorts/"
+        },
+        {
+          name: "Universal Orlando Resort, FL",
+          lookLike: "Coasters, franchise lands, and CityWalk dining.",
+          weatherPlan: "Save indoor rides and dining for the 2–6 PM lightning window.",
+          hotels: "Same Orlando base as Disney to avoid extra hotel hops.",
+          npsUrl: "https://www.universalorlando.com/",
+          ticketsUrl: "https://www.universalorlando.com/web/en/us/tickets-packages",
+          weatherUrl: "https://www.weather.gov/mlb/",
+          hotelsUrl: "https://www.universalorlando.com/web/en/us/places-to-stay"
+        },
+        {
+          name: "LEGOLAND Florida Resort, FL",
+          lookLike: "Lower-intensity Winter Haven park with shaded cypress paths.",
+          weatherPlan: "Pack lightweight ponchos and quick-dry shoes for wet heat.",
+          hotels: "Winter Haven or return drive to Orlando.",
+          npsUrl: "https://www.legoland.com/florida/",
+          ticketsUrl: "https://www.legoland.com/florida/tickets-passes/",
+          weatherUrl: "https://www.weather.gov/tbw/",
+          hotelsUrl: "https://www.legoland.com/florida/places-to-stay/"
+        },
+        {
+          name: "Kennedy Space Center Visitor Complex, FL",
+          lookLike: "Rockets, exhibits, and launch-area tours on the Space Coast.",
+          weatherPlan: "Check Space Coast storm timing before driving back inland.",
+          hotels: "Day trip from Orlando or overnight near Titusville/Cocoa Beach.",
+          npsUrl: "https://www.kennedyspacecenter.com/",
+          ticketsUrl: "https://www.kennedyspacecenter.com/info/tickets",
+          weatherUrl: "https://www.weather.gov/mlb/",
+          hotelsUrl: "https://www.kennedyspacecenter.com/info/directions-and-parking"
+        },
+        {
+          name: "Savannah, GA",
+          lookLike: "Walkable historic squares and coastal Georgia bookend on the Atlantic exit.",
+          weatherPlan: "Hot, humid afternoons; morning walks and early highway transfers beat storms.",
+          hotels: "Historic District for easy evening walks.",
+          npsUrl: "https://www.visitsavannah.com/",
+          ticketsUrl: "https://www.visitsavannah.com/",
+          weatherUrl: "https://www.weather.gov/chs/",
+          hotelsUrl: "https://www.visitsavannah.com/stay"
+        }
       ]
     };
 
@@ -1662,6 +1770,24 @@
         { day: 12, name: "Big Sur, CA", isPark: false, notes: "Coastal highway cliffs." },
         { day: 13, name: "SpaceX Vandenberg Launch Coast, CA", isPark: false, isSpaceX: true, lat: 34.6392, lng: -120.4579, notes: "Watch for SpaceX launch windows near Vandenberg SFB along the central California coast." },
         { day: 14, name: "San Francisco, CA", isPark: false, notes: "End of the 2-week route." }
+      ],
+      florida: [
+        { day: 1, name: "Orlando, FL", isPark: false, lat: 28.5383, lng: -81.3792, notes: "Arrive Orlando; set base hotel for Disney + Universal and stock ponchos/water." },
+        { day: 2, name: "Walt Disney World Resort, FL", isPark: true, lat: 28.3852, lng: -81.5639, notes: "2–4 days across Magic Kingdom, EPCOT, Hollywood Studios & Animal Kingdom. Rope-drop mornings before 2–6 PM May/June storms." },
+        { day: 5, name: "Universal Orlando Resort, FL", isPark: true, lat: 28.4743, lng: -81.4678, notes: "1–3 days for coasters & CityWalk. Use indoor dark rides during afternoon lightning pauses." },
+        { day: 7, name: "LEGOLAND Florida Resort, FL", isPark: true, lat: 27.9890, lng: -81.6914, notes: "Winter Haven breather day with shaded cypress paths and lighter lines." },
+        { day: 8, name: "Kennedy Space Center Visitor Complex, FL", isPark: true, lat: 28.5729, lng: -80.6490, notes: "Space Coast day trip for rockets, bus tours & launch viewing." },
+        { day: 9, name: "St. Augustine Historic District, FL", isPark: false, lat: 29.8947, lng: -81.3145, notes: "Optional northeast Atlantic coastal stop before departure." }
+      ],
+      southeast_fl: [
+        { day: 1, name: "New Orleans, LA", isPark: false, lat: 29.9511, lng: -90.0715, notes: "Gulf corridor anchor: food & music reset before pushing east along I-10." },
+        { day: 3, name: "Spring Hill, FL", isPark: false, lat: 28.4769, lng: -82.5255, notes: "Optional Gulf-side waypoint / lodging overflow north of Tampa." },
+        { day: 4, name: "Walt Disney World Resort, FL", isPark: true, lat: 28.3852, lng: -81.5639, notes: "Orlando park core (2–4 days). Watch June 1 hurricane season & avoid flooded I-4 ramps." },
+        { day: 7, name: "Universal Orlando Resort, FL", isPark: true, lat: 28.4743, lng: -81.4678, notes: "Pairs with same Orlando hotel base; pause outdoor rides during afternoon lightning." },
+        { day: 9, name: "LEGOLAND Florida Resort, FL", isPark: true, lat: 27.9890, lng: -81.6914, notes: "1-day Winter Haven buffer between heavier park days." },
+        { day: 10, name: "Kennedy Space Center Visitor Complex, FL", isPark: true, lat: 28.5729, lng: -80.6490, notes: "Space Coast day trip; drive inter-city legs in the morning." },
+        { day: 12, name: "St. Augustine Historic District, FL", isPark: false, lat: 29.8947, lng: -81.3145, notes: "Walkable coastal history break on the Atlantic corridor." },
+        { day: 13, name: "Savannah, GA", isPark: false, lat: 32.0809, lng: -81.0912, notes: "Atlantic corridor bookend to break up the exit leg." }
       ]
     };
 
@@ -3652,5 +3778,8 @@
     }
 
   </script>
+
+    
+
 </body>
 </html>
