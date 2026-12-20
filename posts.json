@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-19",
+        "text": "Fix copyShareLink to encode active routeSelect preset and refresh UI on hash restore"
+      },
+      {
+        "date": "2026-12-19",
         "text": "Add rough web-estimate trip budget banner and reliable render hooks for all routes"
       },
       {

@@ -3160,10 +3160,18 @@
       return JSON.parse(new TextDecoder().decode(bytes));
     }
 
+    function getActivePresetKey() {
+      const sel = document.getElementById("routeSelect");
+      const val = sel && sel.value ? sel.value : currentPreset;
+      return (PRESETS && PRESETS[val]) ? val : (currentPreset || "southwest");
+    }
+
     function buildSharePayload() {
+      const activePreset = getActivePresetKey();
+      currentPreset = activePreset;
       return {
         v: 1,
-        preset: currentPreset,
+        preset: activePreset,
         stops: stops.map(s => ({
           day: s.day,
           name: s.name,
@@ -3184,12 +3192,18 @@
 
     function copyShareLink() {
       try {
-        const encoded = encodeStateToHash(buildSharePayload());
+        const payload = buildSharePayload();
+        const encoded = encodeStateToHash(payload);
         const baseUrl = window.location.href.split("#")[0];
         const shareUrl = `${baseUrl}#plan=${encoded}`;
+        const sel = document.getElementById("routeSelect");
+        const label = (sel && sel.options[sel.selectedIndex]) ? sel.options[sel.selectedIndex].text : payload.preset;
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", `#plan=${encoded}`);
+        }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(shareUrl).then(() => {
-            setEmergencyStatus("Share link copied! Paste to send this exact plan.");
+            setEmergencyStatus(`Share link copied for "${label}"! Paste to send this exact plan.`);
           }).catch(() => {
             window.prompt("Copy this shareable plan link:", shareUrl);
           });
@@ -3234,6 +3248,8 @@
           roadModeActive = data.roadMode;
           localStorage.setItem("roadtrip_road_mode_v1", String(roadModeActive));
         }
+        if (typeof renderRouteBenchmark === "function") renderRouteBenchmark(currentPreset);
+        if (typeof renderParkGuides === "function") renderParkGuides();
         // Clean hash so reloads keep using localStorage cleanly
         if (window.history && window.history.replaceState) {
           window.history.replaceState(null, "", window.location.href.split("#")[0]);
