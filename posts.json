@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-19",
+        "text": "Add icon-free PWA manifest and minimal offline map reminder (v49)"
+      },
+      {
+        "date": "2026-12-19",
         "text": "Add Trip-Ready Dry Run audit panel and bump cache to v48"
       },
       {

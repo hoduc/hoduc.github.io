@@ -1,9 +1,10 @@
-const CACHE_NAME = "roadtrip-blog-shell-v48";
+const CACHE_NAME = "roadtrip-blog-shell-v49";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./posts.json",
-  "./posts/planning-road-trip.html"
+  "./posts/planning-road-trip.html",
+  "./manifest.json"
 ];
 
 self.addEventListener("install", (event) => {

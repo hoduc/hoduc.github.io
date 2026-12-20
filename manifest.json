@@ -1,0 +1,10 @@
+{
+  "name": "US Road Trip Suite",
+  "short_name": "Road Trip",
+  "description": "Zero-backend, offline-first US road trip planner, budget rollup, and readiness suite.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a"
+}

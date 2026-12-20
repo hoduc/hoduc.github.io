@@ -2,7 +2,7 @@
 
 - `index.html` has the title `Blog Posts`, lists links to each post (with creation dates), includes client-side **search**, clickable **tag filter pills**, a match counter, a **Clear** button, and a dated tree-formatted **Changelog** section.
 - `posts.json` stores post metadata (`slug`, `tag`, `title`, `summary`, `url`, `created`, `updated`, `changelog`).
-- `sw.js` provides offline-first app-shell caching (`roadtrip-blog-shell-v48`).
+- `sw.js` provides offline-first app-shell caching (`roadtrip-blog-shell-v49`).
 - `posts/planning-road-trip.html` is the all-in-one preplanning post (`Plan with Gemini AI: 2-Week US Road Trip`, created Dec 16, 2026) featuring:
   - **Flight, Arrival & Rental Car Preplanning:** Open-jaw vs. round-trip tips, jet-lag buffer guidance, vehicle sizing, and a **Travel Month** selector that updates seasonal daylight advice and estimated sunset times.
   - **Interactive 2-Week Route, Pace & Map:** Custom stop editing, adjustable highway pace (`#paceSpeed`) and buffer (`#paceBuffer`) controls with live drive-time estimates, driving leg estimates, automatic US time-zone & clock-change badges, high-elevation / desert-hydration / offline-map callouts, local zoom (`z=10`) on stop select, an optional **Show Food Bases** map-layer toggle (OFF by default, zero API calls), and a clean right-hand side pane with National Park/SpaceX preplanning links, practical food/grocery prep tips, and a coordinate-scoped **Search food near stop** map link.
@@ -26,3 +26,4 @@
   .\scripts\commit_with_changelog.ps1 "Your commit message"
   ```
 - **Trip-Ready Dry Run Audit (`#dryRunPanel`):** Client-side readiness check inside `posts/planning-road-trip.html` scoring lodging bookings, confirmation codes, cancellation cutoffs, multi-night coverage, emergency contacts, checklist completion, and offline/share-link readiness, with **Jump to First Issue** and **Copy Readiness Report** (plus clipboard fallback).
+- **PWA & Offline Map Polish (v49):** Added `manifest.json` (without PNG/SVG icon assets), manifest/theme links on `index.html` and `posts/planning-road-trip.html`, and `#offlineMapBox` pre-cache tracking integrated with `#dryRunPanel`.

@@ -1123,7 +1123,57 @@
       font-size: 0.8rem;
     }
 
+  
+    /* Offline Map Pre-Cache Reminder (v49) */
+    .offline-map-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-left: 4px solid #0284c7;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.02);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .offline-map-box.is-highlighted {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+    }
+    .offline-map-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .offline-map-grid {
+      display: grid;
+      grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .offline-map-grid input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .offline-map-links {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-left: auto;
+      font-size: 0.8rem;
+    }
+    .offline-map-links a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
   </style>
+  <link rel="manifest" href="../manifest.json">
+  <meta name="theme-color" content="#0f172a">
 </head>
 <body>
   <div class="article">
@@ -1390,6 +1440,23 @@
         <span id="emergencyStatus" style="font-size:0.82rem;color:var(--accent);"></span>
       </div>
     
+      
+      <div id="offlineMapBox" class="offline-map-box" aria-label="Offline Map Pre-Cache Reminder">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <strong style="font-size:0.9rem;">Offline Map Pre-Cache Reminder</strong>
+          <span id="offlineMapStatus" class="muted" style="font-size:0.8rem;">Not recorded yet</span>
+        </div>
+        <div class="offline-map-grid">
+          <input type="text" id="offlineMapBounds" placeholder="Corridor / stops note (e.g. Seattle–Zion–Moab)" aria-label="Offline map bounding box" />
+          <input type="text" id="offlineMapZoom" placeholder="App / pack note (e.g. Apple Maps offline)" aria-label="Offline map zoom or pack" />
+        </div>
+        <div class="offline-map-row">
+          <button type="button" class="btn btn-sm" id="showOfflineMapOnMapBtn">Show on Map</button>
+          <button type="button" class="btn btn-sm" id="markOfflineMapCachedBtn">Mark Pre-Cached Today</button>
+          <button type="button" class="btn btn-sm" id="clearOfflineMapBtn">Clear</button>
+        </div>
+      </div>
+
       <div id="dryRunPanel" class="dry-run-panel" aria-label="Trip-Ready Dry Run Audit">
         <div class="dry-run-head">
           <h3 class="dry-run-title">Trip-Ready Dry Run</h3>
@@ -3273,6 +3340,24 @@
         target: ".backup-bar"
       });
 
+      
+      const mapMeta = (typeof loadOfflineMapMeta === "function") ? loadOfflineMapMeta() : {};
+      if (mapMeta.cachedAt) {
+        checks.push({
+          status: "ok",
+          label: "Offline map pre-cache",
+          detail: `Recorded ${mapMeta.cachedAt}${mapMeta.bounds ? ` (${mapMeta.bounds})` : ""}.`,
+          target: "#offlineMapBox"
+        });
+      } else {
+        checks.push({
+          status: "warn",
+          label: "Offline map pre-cache",
+          detail: "No pre-cache date recorded yet; download corridor in Maps app before departure.",
+          target: "#offlineMapBox"
+        });
+      }
+
       return checks;
     }
 
@@ -3373,6 +3458,92 @@
       document.addEventListener("DOMContentLoaded", wireDryRunAudit);
     } else {
       wireDryRunAudit();
+    }
+
+  
+    const OFFLINE_MAP_KEY = "roadtrip_offline_map_v49";
+    function loadOfflineMapMeta() {
+      try {
+        return JSON.parse(localStorage.getItem(OFFLINE_MAP_KEY) || "{}");
+      } catch (_) {
+        return {};
+      }
+    }
+    function saveOfflineMapMeta(meta) {
+      try {
+        localStorage.setItem(OFFLINE_MAP_KEY, JSON.stringify(meta));
+      } catch (_) {}
+    }
+    function renderOfflineMapMeta() {
+      const boundsEl = document.getElementById("offlineMapBounds");
+      const zoomEl = document.getElementById("offlineMapZoom");
+      const statusEl = document.getElementById("offlineMapStatus");
+      if (!boundsEl || !zoomEl || !statusEl) return;
+      const meta = loadOfflineMapMeta();
+      if (document.activeElement !== boundsEl) boundsEl.value = meta.bounds || "";
+      if (document.activeElement !== zoomEl) zoomEl.value = meta.zoom || "";
+      statusEl.textContent = meta.cachedAt ? `Pre-cached: ${meta.cachedAt}` : "Not recorded yet";
+    }
+    function showOfflineMapOnMap() {
+      const box = document.getElementById("offlineMapBox");
+      const mapEl = document.getElementById("map")
+        || document.getElementById("routeMap")
+        || document.querySelector(".leaflet-container")
+        || document.querySelector("[data-map]");
+      const target = mapEl || box;
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.classList.add("is-highlighted");
+      setTimeout(() => target.classList.remove("is-highlighted"), 1800);
+    }
+    function wireOfflineMapMeta() {
+      const boundsEl = document.getElementById("offlineMapBounds");
+      const zoomEl = document.getElementById("offlineMapZoom");
+      const showMapBtn = document.getElementById("showOfflineMapOnMapBtn");
+      const markBtn = document.getElementById("markOfflineMapCachedBtn");
+      const clearBtn = document.getElementById("clearOfflineMapBtn");
+      if (boundsEl) {
+        boundsEl.addEventListener("input", () => {
+          const meta = loadOfflineMapMeta();
+          meta.bounds = boundsEl.value.trim();
+          saveOfflineMapMeta(meta);
+          if (typeof renderDryRunAudit === "function") renderDryRunAudit();
+        });
+      }
+      if (zoomEl) {
+        zoomEl.addEventListener("input", () => {
+          const meta = loadOfflineMapMeta();
+          meta.zoom = zoomEl.value.trim();
+          saveOfflineMapMeta(meta);
+        });
+      }
+      if (showMapBtn) {
+        showMapBtn.addEventListener("click", showOfflineMapOnMap);
+      }
+      if (markBtn) {
+        markBtn.addEventListener("click", () => {
+          const meta = loadOfflineMapMeta();
+          meta.bounds = boundsEl ? boundsEl.value.trim() : (meta.bounds || "");
+          meta.zoom = zoomEl ? zoomEl.value.trim() : (meta.zoom || "");
+          meta.cachedAt = new Date().toISOString().slice(0, 10);
+          saveOfflineMapMeta(meta);
+          renderOfflineMapMeta();
+          if (typeof renderDryRunAudit === "function") renderDryRunAudit();
+        });
+      }
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          try { localStorage.removeItem(OFFLINE_MAP_KEY); } catch (_) {}
+          renderOfflineMapMeta();
+          if (typeof renderDryRunAudit === "function") renderDryRunAudit();
+        });
+      }
+      renderOfflineMapMeta();
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", wireOfflineMapMeta);
+    } else {
+      wireOfflineMapMeta();
     }
 
   </script>
