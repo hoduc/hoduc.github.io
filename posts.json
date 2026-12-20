@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-19",
+        "text": "Persist currentPreset in localStorage, sync routeSelect on boot, and add share fallback"
+      },
+      {
+        "date": "2026-12-19",
         "text": "Fix copyShareLink to encode active routeSelect preset and refresh UI on hash restore"
       },
       {

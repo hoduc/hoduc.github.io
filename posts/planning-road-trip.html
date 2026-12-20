@@ -1825,7 +1825,8 @@
       });
     }
 
-    let currentPreset = "southwest";
+    let currentPreset = localStorage.getItem("roadtrip_plan_preset_v1") || "southwest";
+    if (!PRESETS || !PRESETS[currentPreset]) currentPreset = "southwest";
     let stops = JSON.parse(localStorage.getItem("roadtrip_plan_stops_v2")) || normalizeStops(currentPreset);
     let useKm = false;
     let simTimer = null;
@@ -2805,6 +2806,7 @@
       focusedGuideIdx = -1;
       closeSidePane();
       stops = normalizeStops(currentPreset);
+      localStorage.setItem("roadtrip_plan_preset_v1", currentPreset);
       localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       renderRouteBenchmark(currentPreset);
   
@@ -3201,14 +3203,19 @@
         if (window.history && window.history.replaceState) {
           window.history.replaceState(null, "", `#plan=${encoded}`);
         }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(shareUrl).then(() => {
+        const finishCopy = (ok) => {
+          if (ok) {
             setEmergencyStatus(`Share link copied for "${label}"! Paste to send this exact plan.`);
-          }).catch(() => {
+          } else {
             window.prompt("Copy this shareable plan link:", shareUrl);
+          }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+          navigator.clipboard.writeText(shareUrl).then(() => finishCopy(true)).catch(() => {
+            fallbackCopyText(shareUrl, finishCopy);
           });
         } else {
-          window.prompt("Copy this shareable plan link:", shareUrl);
+          fallbackCopyText(shareUrl, finishCopy);
         }
       } catch (err) {
         setEmergencyStatus("Could not build share link: " + (err.message || err));
@@ -3224,6 +3231,7 @@
         if (!data || typeof data !== "object") return;
         if (data.preset && PRESETS && PRESETS[data.preset]) {
           currentPreset = data.preset;
+          localStorage.setItem("roadtrip_plan_preset_v1", currentPreset);
           const sel = document.getElementById("routeSelect");
           if (sel) sel.value = currentPreset;
         }
@@ -3462,6 +3470,8 @@
       bufferEl.addEventListener("change", onChange);
     })();
 
+    const __routeSel = document.getElementById("routeSelect");
+    if (__routeSel && PRESETS[currentPreset]) __routeSel.value = currentPreset;
     renderList();
     renderParkGuides();
     renderChecklist();
