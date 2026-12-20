@@ -2,7 +2,7 @@
 
 - `index.html` has the title `Blog Posts`, lists links to each post (with creation dates), includes client-side **search**, clickable **tag filter pills**, a match counter, a **Clear** button, and a dated tree-formatted **Changelog** section.
 - `posts.json` stores post metadata (`slug`, `tag`, `title`, `summary`, `url`, `created`, `updated`, `changelog`).
-- `sw.js` provides offline-first app-shell caching (`roadtrip-blog-shell-v46`).
+- `sw.js` provides offline-first app-shell caching (`roadtrip-blog-shell-v47`).
 - `posts/planning-road-trip.html` is the all-in-one preplanning post (`Plan with Gemini AI: 2-Week US Road Trip`, created Dec 16, 2026) featuring:
   - **Flight, Arrival & Rental Car Preplanning:** Open-jaw vs. round-trip tips, jet-lag buffer guidance, vehicle sizing, and a **Travel Month** selector that updates seasonal daylight advice and estimated sunset times.
   - **Interactive 2-Week Route, Pace & Map:** Custom stop editing, adjustable highway pace (`#paceSpeed`) and buffer (`#paceBuffer`) controls with live drive-time estimates, driving leg estimates, automatic US time-zone & clock-change badges, high-elevation / desert-hydration / offline-map callouts, local zoom (`z=10`) on stop select, an optional **Show Food Bases** map-layer toggle (OFF by default, zero API calls), and a clean right-hand side pane with National Park/SpaceX preplanning links, practical food/grocery prep tips, and a coordinate-scoped **Search food near stop** map link.
@@ -13,7 +13,15 @@
   - **Visiting Family Preplanning Checklist (`#checklist-section`):** Interactive visa/ESTA, IDP, foreign card/fuel pump, toll/eSIM, and park-pass checklist persisted in `localStorage`, plus a **Road Mode** toggle that filters to remaining unchecked items, enlarges touch targets, pins quick `911` / lodging / roadside info, and surfaces the `#lodgingWarnings` banner (unbooked stops and cancellation cutoffs).
   - **Emergency, Health & Road-Side Quick-Card (`#emergency-section`):** Quick-reference `911` / Poison Control numbers, saved roadside/insurance/lodging/consulate contacts, one-click clipboard copy, **Copy Share Link** (`#plan=...` URL-hash sharing with zero backend), print-friendly **Print / Save PDF** handouts (hiding edit/copy controls while keeping `#lodgingRollup`, `#lodgingWarnings`, and stop warning pills readable), and JSON plan export/restore.
 - `scripts/sync_git_changelog.py`: Local helper script that pulls commit dates (`%ad`) and commit messages from `git log` to update `posts.json`, `index.html`, and the created-date stamp in `posts/planning-road-trip.html`.
-- `scripts/commit_with_changelog.ps1`: Optional PowerShell one-command wrapper that stages changes, commits with your message, runs `scripts/sync_git_changelog.py`, and amends the commit so the changelog includes that commit's subject line.
+- `scripts/commit_with_changelog.py`: Cross-platform (macOS & Windows) one-command helper that stages changes, commits with your message, runs `scripts/sync_git_changelog.py` using the active Python interpreter, and amends the commit so the changelog includes that commit's subject line.
+  ```bash
+  # macOS / Linux
+  python3 scripts/commit_with_changelog.py "Your commit message"
+
+  # Windows (PowerShell / CMD)
+  python scripts/commit_with_changelog.py "Your commit message"
+  ```
+- `scripts/commit_with_changelog.ps1`: Optional PowerShell wrapper for Windows (same workflow as `commit_with_changelog.py`).
   ```powershell
   .\scripts\commit_with_changelog.ps1 "Your commit message"
   ```
