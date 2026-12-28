@@ -6,8 +6,12 @@
     "summary": "Family visiting wanting to do a road trip or something \u2014 preplanning route, national park stops, weather, tickets, and hotel ideas.",
     "url": "posts/planning-road-trip.html",
     "created": "2026-12-12",
-    "updated": "2026-12-19",
+    "updated": "2026-12-28",
     "changelog": [
+      {
+        "date": "2026-12-28",
+        "text": "Reconcile route benchmark totals with buffer bucket and clean toggleRoadMode (v49-v22)"
+      },
       {
         "date": "2026-12-19",
         "text": "Fix #plan= cold-load hydration and bump SW cache to v49-v21"
