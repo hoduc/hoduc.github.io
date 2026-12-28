@@ -2819,6 +2819,7 @@
       localStorage.setItem("roadtrip_plan_preset_v1", currentPreset);
       localStorage.setItem("roadtrip_plan_stops_v2", JSON.stringify(stops));
       renderRouteBenchmark(currentPreset);
+      if (typeof renderChecklist === "function") renderChecklist();
   
     renderList();
       renderParkGuides();
@@ -2963,6 +2964,29 @@
       }
     ];
 
+    const PRESET_CHECKLIST_EXTRAS = {
+      southwest: [
+        { id: "chk-preset-sw-water", text: "Pack extra electrolytes, sun hats, and 2L+ water per person for desert hikes." },
+        { id: "chk-preset-sw-permits", text: "Check Angels Landing / Zion shuttle & Grand Canyon timed-entry permits." }
+      ],
+      crosscountry: [
+        { id: "chk-preset-cc-pass", text: "Confirm America the Beautiful pass and multi-state toll transponders." },
+        { id: "chk-preset-cc-tire", text: "Verify spare tire, jack, and roadside assistance coverage for long highway legs." }
+      ],
+      pacific: [
+        { id: "chk-preset-pac-layers", text: "Pack windproof layers for coastal fog and mountain pass temperature swings." },
+        { id: "chk-preset-pac-res", text: "Check Yosemite / coastal park reservation windows and landslide detours." }
+      ],
+      florida: [
+        { id: "chk-preset-fl-ll", text: "Link park tickets, Lightning Lane / Express passes, and dining reservations in app." },
+        { id: "chk-preset-fl-rain", text: "Pack ponchos, cooling towels, and portable power banks for afternoon storms." }
+      ],
+      southeast_fl: [
+        { id: "chk-preset-se-ksc", text: "Book Kennedy Space Center admission and check launch-window schedules." },
+        { id: "chk-preset-se-bug", text: "Pack insect repellent, sunscreen, and beach/marsh footwear for Gulf & Atlantic stops." }
+      ]
+    };
+
     let checkedState = JSON.parse(localStorage.getItem("roadtrip_family_checks_v1") || "{}");
 
     let roadModeActive = localStorage.getItem("roadtrip_road_mode_v1") === "true";
@@ -3000,9 +3024,18 @@
 
     function renderChecklist() {
       const grid = document.getElementById("checklistGrid");
+      const presetKey = (typeof currentPreset !== "undefined" && PRESET_CHECKLIST_EXTRAS[currentPreset]) ? currentPreset : "southwest";
+      const presetLabel = (typeof ROUTE_BENCHMARKS !== "undefined" && ROUTE_BENCHMARKS[presetKey]) ? ROUTE_BENCHMARKS[presetKey].label : presetKey;
+      const activeCats = [
+        ...CHECKLIST_CATEGORIES,
+        {
+          title: `Route-Specific Prep (${presetLabel})`,
+          items: PRESET_CHECKLIST_EXTRAS[presetKey] || []
+        }
+      ];
       let total = 0;
       let done = 0;
-      const catsHtml = CHECKLIST_CATEGORIES.map(cat => {
+      const catsHtml = activeCats.map(cat => {
         const visibleItems = roadModeActive
           ? cat.items.filter(item => !checkedState[item.id])
           : cat.items;

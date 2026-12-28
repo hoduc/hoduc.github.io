@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-28",
+        "text": "Add route-specific checklist items per preset and bump SW cache (v49-v25)"
+      },
+      {
+        "date": "2026-12-28",
         "text": "Add Last updated date to post page, index cards, and sync script (v49-v24)"
       },
       {
