@@ -22,7 +22,6 @@ def run_git(args):
 
 
 def get_file_commits(rel_path, limit=None, follow=True):
-    # Full history by default (no -n cap) so it goes back to the initial commit.
     cmd = ["log", "--date=short", "--pretty=format:%ad|%s"]
     if limit is not None:
         cmd.append(f"-n{limit}")
@@ -43,7 +42,6 @@ def get_file_commits(rel_path, limit=None, follow=True):
 
 
 def get_initial_commit_date(rel_path):
-    # Earliest commit touching this file (initial commit date)
     out = run_git(["log", "--reverse", "--follow", "--date=short", "--pretty=format:%ad", "--", rel_path])
     lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
     return lines[0] if lines else None
@@ -88,6 +86,40 @@ def format_tree_lines(changelog):
     return lines
 
 
+def stamp_post_created_date(post_path, created_date):
+    if not post_path.exists() or not created_date:
+        return False
+    p_html = post_path.read_text(encoding="utf-8")
+    updated_html, count = re.subn(
+        r'(<span id="postCreatedDate">).*?(</span>)',
+        rf'\1 &bull; Created {created_date}\2',
+        p_html,
+        count=1,
+    )
+    if count and updated_html != p_html:
+        post_path.write_text(updated_html, encoding="utf-8")
+        return True
+    return False
+
+
+def discover_post_paths(posts):
+    seen = set()
+    urls = []
+    for post in posts:
+        url = (post.get("url") or "").strip().replace("\\", "/")
+        if url and url not in seen:
+            seen.add(url)
+            urls.append(url)
+    posts_dir = ROOT / "posts"
+    if posts_dir.exists():
+        for html_file in sorted(posts_dir.glob("*.html")):
+            rel = html_file.relative_to(ROOT).as_posix()
+            if rel not in seen:
+                seen.add(rel)
+                urls.append(rel)
+    return urls
+
+
 def sync_posts(limit=None, follow=True):
     posts_path = ROOT / "posts.json"
     index_path = ROOT / "index.html"
@@ -99,13 +131,17 @@ def sync_posts(limit=None, follow=True):
         return
 
     posts = json.loads(posts_path.read_text(encoding="utf-8"))
+    created_by_url = {}
     for post in posts:
-        url = post.get("url", "")
+        url = (post.get("url") or "").strip().replace("\\", "/")
+        if not url:
+            continue
         commits = get_file_commits(url, limit=limit, follow=follow)
         initial_date = get_initial_commit_date(url)
         latest_date = get_latest_commit_date(url)
         if initial_date:
             post["created"] = initial_date
+            created_by_url[url] = initial_date
         if latest_date:
             post["updated"] = latest_date
         if commits:
@@ -133,21 +169,17 @@ def sync_posts(limit=None, follow=True):
             if count:
                 index_path.write_text(html, encoding="utf-8")
 
-    # Stamp initial commit date into posts/planning-road-trip.html header if available
-    plan_path = ROOT / "posts" / "planning-road-trip.html"
-    first_created = posts[0].get("created") if posts else None
-    if plan_path.exists() and first_created:
-        p_html = plan_path.read_text(encoding="utf-8")
-        p_html, p_count = re.subn(
-            r'(<span id="postCreatedDate">).*?(</span>)',
-            rf'\1 &bull; Created {first_created}\2',
-            p_html,
-            count=1,
-        )
-        if p_count:
-            plan_path.write_text(p_html, encoding="utf-8")
+    # Automatically stamp initial commit date into every post HTML in posts.json and posts/*.html
+    stamped = []
+    for rel_url in discover_post_paths(posts):
+        created_date = created_by_url.get(rel_url) or get_initial_commit_date(rel_url)
+        if stamp_post_created_date(ROOT / rel_url, created_date):
+            stamped.append(rel_url)
 
-    print("Synced posts.json, index.html, and planning-road-trip.html from full git history.")
+    if stamped:
+        print(f"Synced posts.json, index.html, and stamped {len(stamped)} post(s): {', '.join(stamped)}")
+    else:
+        print("Synced posts.json and index.html from full git history.")
 
 
 if __name__ == "__main__":

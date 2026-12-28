@@ -1,18 +1,45 @@
 #!/usr/bin/env python3
 """Cross-platform helper: stage, commit, sync changelog, and amend in one step."""
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SYNC_SCRIPT = ROOT / "scripts" / "sync_git_changelog.py"
-CHANGELOG_FILES = ["posts.json", "index.html", "posts/planning-road-trip.html"]
 
 
 def run(cmd):
     res = subprocess.run(cmd, cwd=str(ROOT), check=False)
     if res.returncode != 0:
         sys.exit(res.returncode)
+
+
+def discover_changelog_files():
+    files = ["posts.json", "index.html"]
+    seen = set(files)
+
+    posts_path = ROOT / "posts.json"
+    if posts_path.exists():
+        try:
+            posts = json.loads(posts_path.read_text(encoding="utf-8"))
+            for post in posts:
+                url = (post.get("url") or "").strip().replace("\\", "/")
+                if url and url not in seen:
+                    seen.add(url)
+                    files.append(url)
+        except Exception:
+            pass
+
+    posts_dir = ROOT / "posts"
+    if posts_dir.exists():
+        for html_file in sorted(posts_dir.glob("*.html")):
+            rel = html_file.relative_to(ROOT).as_posix()
+            if rel not in seen:
+                seen.add(rel)
+                files.append(rel)
+
+    return [f for f in files if (ROOT / f).exists()]
 
 
 def main():
@@ -29,8 +56,8 @@ def main():
     # 2. Sync changelog from git history using the same Python interpreter
     run([sys.executable, str(SYNC_SCRIPT)])
 
-    # 3. Stage updated changelog files and amend the commit in place
-    existing = [f for f in CHANGELOG_FILES if (ROOT / f).exists()]
+    # 3. Stage all discovered changelog files and amend the commit in place
+    existing = discover_changelog_files()
     if existing:
         run(["git", "add", *existing])
         run(["git", "commit", "--amend", "--no-edit"])
