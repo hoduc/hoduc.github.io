@@ -86,17 +86,26 @@ def format_tree_lines(changelog):
     return lines
 
 
-def stamp_post_created_date(post_path, created_date):
-    if not post_path.exists() or not created_date:
+def stamp_post_dates(post_path, created_date, updated_date):
+    if not post_path.exists():
         return False
     p_html = post_path.read_text(encoding="utf-8")
-    updated_html, count = re.subn(
-        r'(<span id="postCreatedDate">).*?(</span>)',
-        rf'\1 &bull; Created {created_date}\2',
-        p_html,
-        count=1,
-    )
-    if count and updated_html != p_html:
+    updated_html = p_html
+    if created_date:
+        updated_html, _ = re.subn(
+            r'(<span id="postCreatedDate">).*?(</span>)',
+            rf'\1 &bull; Created {created_date}\2',
+            updated_html,
+            count=1,
+        )
+    if updated_date:
+        updated_html, _ = re.subn(
+            r'(<span id="postUpdatedDate">).*?(</span>)',
+            rf'\1 &bull; Last updated {updated_date}\2',
+            updated_html,
+            count=1,
+        )
+    if updated_html != p_html:
         post_path.write_text(updated_html, encoding="utf-8")
         return True
     return False
@@ -132,6 +141,7 @@ def sync_posts(limit=None, follow=True):
 
     posts = json.loads(posts_path.read_text(encoding="utf-8"))
     created_by_url = {}
+    updated_by_url = {}
     for post in posts:
         url = (post.get("url") or "").strip().replace("\\", "/")
         if not url:
@@ -144,6 +154,7 @@ def sync_posts(limit=None, follow=True):
             created_by_url[url] = initial_date
         if latest_date:
             post["updated"] = latest_date
+            updated_by_url[url] = latest_date
         if commits:
             post["changelog"] = commits
 
@@ -169,11 +180,12 @@ def sync_posts(limit=None, follow=True):
             if count:
                 index_path.write_text(html, encoding="utf-8")
 
-    # Automatically stamp initial commit date into every post HTML in posts.json and posts/*.html
+    # Automatically stamp created and last-updated dates into every post HTML in posts.json and posts/*.html
     stamped = []
     for rel_url in discover_post_paths(posts):
         created_date = created_by_url.get(rel_url) or get_initial_commit_date(rel_url)
-        if stamp_post_created_date(ROOT / rel_url, created_date):
+        updated_date = updated_by_url.get(rel_url) or get_latest_commit_date(rel_url)
+        if stamp_post_dates(ROOT / rel_url, created_date, updated_date):
             stamped.append(rel_url)
 
     if stamped:
