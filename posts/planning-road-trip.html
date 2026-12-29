@@ -1331,6 +1331,142 @@
       line-height: 1.35;
     }
 
+  
+    /* --- Navigation & Header Declutter (v49-v28) --- */
+    .view-bar {
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding: 8px 10px;
+    }
+    .tab-nav-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tab-nav {
+      flex: 1 1 auto;
+      min-width: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+      padding-bottom: 3px;
+    }
+    .tab-nav::-webkit-scrollbar {
+      height: 5px;
+    }
+    .tab-nav::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .tab-nav::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+    }
+    .tab-nav::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.7);
+    }
+    .tab-scroll-btn {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border, #334155);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text, #e2e8f0);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .tab-scroll-btn:hover {
+      border-color: var(--accent, #38bdf8);
+      color: var(--accent, #38bdf8);
+    }
+    .tab-scroll-btn.is-visible {
+      display: inline-flex;
+    }
+    .tab-btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+    .layout-toggle-btn {
+      flex: 0 0 auto;
+    }
+    .controls-more {
+      position: relative;
+      display: inline-block;
+    }
+    .controls-more summary {
+      list-style: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border, #334155);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text, #e2e8f0);
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .controls-more summary::-webkit-details-marker {
+      display: none;
+    }
+    .controls-more summary:hover,
+    .controls-more[open] summary {
+      border-color: var(--accent, #38bdf8);
+      color: var(--accent, #38bdf8);
+    }
+    .controls-more-panel {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 50;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border, #334155);
+      background: #0f172a;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .controls-more-panel select,
+    .controls-more-panel button {
+      width: 100%;
+      text-align: left;
+    }
+    @media (max-width: 640px) {
+      .view-bar {
+        padding: 7px 8px;
+      }
+      .tab-btn {
+        padding: 5px 10px;
+        font-size: 0.8rem;
+      }
+      .layout-toggle-btn {
+        padding: 5px 9px;
+        font-size: 0.78rem;
+      }
+      .controls-more-panel {
+        position: static;
+        width: 100%;
+        margin-top: 6px;
+        box-shadow: none;
+      }
+    }
+
   </style>
   <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#0f172a">
@@ -1352,13 +1488,17 @@
       </header>
 
       <div class="view-bar" id="viewBar" role="region" aria-label="View layout controls">
-        <div class="tab-nav" id="tabNav" role="tablist" aria-label="Planner sections">
+        <div class="tab-nav-wrap">
+          <button type="button" class="tab-scroll-btn" id="tabScrollLeft" aria-label="Scroll tabs left">&#8249;</button>
+          <div class="tab-nav" id="tabNav" role="tablist" aria-label="Planner sections">
           <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="route">Route &amp; Map</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="logistics">Logistics</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="budget">Budget</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="parks">Park Guides</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="checklist">Checklist</button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="emergency">Emergency</button>
+          </div>
+          <button type="button" class="tab-scroll-btn" id="tabScrollRight" aria-label="Scroll tabs right">&#8250;</button>
         </div>
         <button type="button" class="layout-toggle-btn" id="layoutToggleBtn" aria-pressed="true">View: Tabbed</button>
       </div>
@@ -1427,16 +1567,21 @@
             <option value="florida">Florida Theme Parks Only (7–10 Days)</option>
             <option value="southeast_fl">Gulf &amp; Atlantic Loop + Florida (14 Days)</option>
           </select>
-          <select id="tileSelect">
-            <option value="light">OSM Light</option>
-            <option value="dark">OSM Dark</option>
-            <option value="topo">OpenTopoMap</option>
-          </select>
-          <button id="unitBtn">Units: MI</button>
-          <span id="tileStatusPill" class="tile-status-pill is-online" role="status" aria-live="polite" title="Tracks browser network status and Leaflet map tile responses"><span class="dot"></span><span id="tileStatusText">Tiles: Online</span></span>
           <button id="simBtn" class="primary">&#9654; Simulate</button>
-          <button id="foodLayerBtn" type="button" onclick="toggleFoodLayer()">Show Food Bases: OFF</button>
           <button id="editBtn">Edit Stops</button>
+          <details class="controls-more" id="mapToolsMenu">
+            <summary>Map Tools &#9662;</summary>
+            <div class="controls-more-panel">
+              <select id="tileSelect" aria-label="Map tile style">
+                <option value="light">OSM Light</option>
+                <option value="dark">OSM Dark</option>
+                <option value="topo">OpenTopoMap</option>
+              </select>
+              <button id="unitBtn" type="button">Units: MI</button>
+              <button id="foodLayerBtn" type="button" onclick="toggleFoodLayer()">Show Food Bases: OFF</button>
+              <span id="tileStatusPill" class="tile-status-pill is-online" role="status" aria-live="polite" title="Tracks browser network status and Leaflet map tile responses"><span class="dot"></span><span id="tileStatusText">Tiles: Online</span></span>
+            </div>
+          </details>
         </div>
       </div>
       <div id="routeBenchmarkBox" class="route-benchmark-box"><div class="bm-header"><span class="bm-title">Est. Trip Benchmark: Loading baseline for selected route…</span></div></div>
@@ -4165,7 +4310,8 @@
       if (!panels.length || !tabBtns.length || !toggleBtn) return;
 
       let mode = localStorage.getItem(MODE_KEY) || "tabbed";
-      let activeTab = localStorage.getItem(TAB_KEY) || "route";
+      const hashTabMatch = (window.location.hash || "").match(/(?:^#|&)tab=([a-z]+)/i);
+      let activeTab = (hashTabMatch && hashTabMatch[1]) ? hashTabMatch[1].toLowerCase() : (localStorage.getItem(TAB_KEY) || "route");
 
       function applyMode(nextMode) {
         mode = nextMode === "scroll" ? "scroll" : "tabbed";
@@ -4189,6 +4335,15 @@
         }
         activeTab = tabName;
         localStorage.setItem(TAB_KEY, activeTab);
+        // Keep #plan=... intact if present while syncing #tab=...
+        if (switchToTabbed) {
+          const rawHash = (window.location.hash || "").replace(/^#/, "");
+          const parts = rawHash ? rawHash.split("&").filter(p => p && !p.startsWith("tab=")) : [];
+          parts.push("tab=" + activeTab);
+          try {
+            history.replaceState(null, "", "#" + parts.join("&"));
+          } catch (_) {}
+        }
         tabBtns.forEach(btn => {
           const isActive = btn.getAttribute("data-tab") === activeTab;
           btn.classList.toggle("active", isActive);
@@ -4216,6 +4371,44 @@
       toggleBtn.addEventListener("click", () => {
         applyMode(mode === "tabbed" ? "scroll" : "tabbed");
       });
+
+      window.addEventListener("hashchange", () => {
+        const m = (window.location.hash || "").match(/(?:^#|&)tab=([a-z]+)/i);
+        if (m && m[1]) setTab(m[1].toLowerCase(), false);
+      });
+
+      // Close Map Tools popover on outside click
+      document.addEventListener("click", (e) => {
+        const menu = document.getElementById("mapToolsMenu");
+        if (menu && menu.open && !menu.contains(e.target)) {
+          menu.open = false;
+        }
+      });
+
+      // Horizontal scroll helpers for desktop & narrow viewports
+      const tabNav = document.getElementById("tabNav");
+      const btnLeft = document.getElementById("tabScrollLeft");
+      const btnRight = document.getElementById("tabScrollRight");
+      function updateTabScrollButtons() {
+        if (!tabNav || !btnLeft || !btnRight) return;
+        const maxScroll = tabNav.scrollWidth - tabNav.clientWidth;
+        const hasOverflow = maxScroll > 4;
+        btnLeft.classList.toggle("is-visible", hasOverflow && tabNav.scrollLeft > 4);
+        btnRight.classList.toggle("is-visible", hasOverflow && tabNav.scrollLeft < maxScroll - 4);
+      }
+      if (tabNav && btnLeft && btnRight) {
+        btnLeft.addEventListener("click", () => tabNav.scrollBy({ left: -160, behavior: "smooth" }));
+        btnRight.addEventListener("click", () => tabNav.scrollBy({ left: 160, behavior: "smooth" }));
+        tabNav.addEventListener("scroll", updateTabScrollButtons, { passive: true });
+        tabNav.addEventListener("wheel", (e) => {
+          if (tabNav.scrollWidth > tabNav.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            tabNav.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+        window.addEventListener("resize", updateTabScrollButtons);
+        setTimeout(updateTabScrollButtons, 80);
+      }
 
       applyMode(mode);
     })();

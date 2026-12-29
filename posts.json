@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-28",
+        "text": "Declutter nav bar, add Map Tools popover, sync #tab hash (v49-29)"
+      },
+      {
+        "date": "2026-12-28",
         "text": "Add Tabbed Vs Long Scroll View toggle. UUpgrade benchmark card to pill/bar layout and bump SW cache (v49-v27)"
       },
       {
