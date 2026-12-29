@@ -6,8 +6,12 @@
     "summary": "Family visiting wanting to do a road trip or something \u2014 preplanning route, national park stops, weather, tickets, and hotel ideas.",
     "url": "posts/planning-road-trip.html",
     "created": "2026-12-12",
-    "updated": "2026-12-28",
+    "updated": "2026-12-29",
     "changelog": [
+      {
+        "date": "2026-12-29",
+        "text": "Make checklist categories collapsible and bump SW cache (v49-v31)"
+      },
       {
         "date": "2026-12-28",
         "text": "Guard partial #plan= links against stale stops (v49-v30)"

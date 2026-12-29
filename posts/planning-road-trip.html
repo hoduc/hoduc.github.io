@@ -1467,6 +1467,54 @@
       }
     }
 
+  
+    /* --- Collapsible Checklist Categories (v49-v31) --- */
+    .check-cat-details {
+      padding: 0;
+      overflow: hidden;
+    }
+    .check-cat-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      user-select: none;
+      background: rgba(15, 23, 42, 0.35);
+    }
+    .check-cat-summary::-webkit-details-marker {
+      display: none;
+    }
+    .check-cat-summary h3 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+    .check-cat-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      font-size: 0.76rem;
+      color: var(--muted, #94a3b8);
+      font-weight: 600;
+    }
+    .check-cat-chevron {
+      transition: transform 0.16s ease;
+      font-size: 0.85rem;
+      color: var(--accent, #38bdf8);
+    }
+    .check-cat-details:not([open]) .check-cat-chevron {
+      transform: rotate(-90deg);
+    }
+    .check-cat-body {
+      padding: 0 14px 14px;
+    }
+    .check-cat-details.is-complete:not([open]) .check-cat-summary {
+      opacity: 0.8;
+    }
+
   </style>
   <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#0f172a">
@@ -1477,7 +1525,7 @@
 
     <article>
       <header>
-        <div class="meta">Plan with Gemini AI &bull; Preplanning<span id="postCreatedDate"> &bull; Created 2026-12-12</span><span id="postUpdatedDate"> &bull; Last updated 2026-12-28</span></div>
+        <div class="meta">Plan with Gemini AI &bull; Preplanning<span id="postCreatedDate"> &bull; Created 2026-12-12</span><span id="postUpdatedDate"> &bull; Last updated 2026-12-29</span></div>
         <h1>Plan with Gemini AI: 2-Week US Road Trip</h1>
         <p>
           Family visiting wanting to do a road trip or something — this is preplanning ideas and rough route options before locking anything in.
@@ -1711,6 +1759,7 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button id="roadModeBtn" type="button" onclick="toggleRoadMode()">Road Mode: OFF</button>
           <span id="checkProgress" class="progress-pill">0 / 12 Completed</span>
+          <button id="toggleCompletedCatsBtn" type="button" onclick="toggleCompletedChecklistCats()">Expand Completed</button>
           <button type="button" onclick="resetChecklist()">Reset Checks</button>
         </div>
       </div>
@@ -3366,6 +3415,73 @@
       renderChecklist();
     }
 
+    const CHECKLIST_CAT_COLLAPSE_KEY = "roadtrip_checklist_cat_overrides_v1";
+    let checklistCatOverrides = {};
+    try {
+      checklistCatOverrides = JSON.parse(localStorage.getItem(CHECKLIST_CAT_COLLAPSE_KEY) || "{}");
+    } catch (_) {
+      checklistCatOverrides = {};
+    }
+    let showCompletedChecklistCats = false;
+
+    function slugChecklistCat(title) {
+      return String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    }
+
+    function setChecklistCatOpen(catKey, isOpen, isComplete) {
+      const defaultOpen = !isComplete;
+      if (isOpen === defaultOpen) {
+        delete checklistCatOverrides[catKey];
+      } else {
+        checklistCatOverrides[catKey] = isOpen;
+      }
+      try {
+        localStorage.setItem(CHECKLIST_CAT_COLLAPSE_KEY, JSON.stringify(checklistCatOverrides));
+      } catch (_) {}
+      updateCompletedCatsButtonLabel();
+    }
+
+    function toggleCompletedChecklistCats() {
+      showCompletedChecklistCats = !showCompletedChecklistCats;
+      const presetKey = (typeof currentPreset !== "undefined" && PRESET_CHECKLIST_EXTRAS[currentPreset]) ? currentPreset : "southwest";
+      const presetLabel = (typeof ROUTE_BENCHMARKS !== "undefined" && ROUTE_BENCHMARKS[presetKey]) ? ROUTE_BENCHMARKS[presetKey].label : presetKey;
+      const activeCats = [
+        ...CHECKLIST_CATEGORIES,
+        {
+          title: `Route-Specific Prep (${presetLabel})`,
+          items: PRESET_CHECKLIST_EXTRAS[presetKey] || []
+        }
+      ];
+      activeCats.forEach(cat => {
+        const isComplete = cat.items.length > 0 && cat.items.every(item => Boolean(checkedState[item.id]));
+        if (isComplete) {
+          const catKey = slugChecklistCat(cat.title);
+          if (showCompletedChecklistCats) {
+            checklistCatOverrides[catKey] = true;
+          } else {
+            delete checklistCatOverrides[catKey];
+          }
+        }
+      });
+      try {
+        localStorage.setItem(CHECKLIST_CAT_COLLAPSE_KEY, JSON.stringify(checklistCatOverrides));
+      } catch (_) {}
+      renderChecklist();
+    }
+
+    function updateCompletedCatsButtonLabel() {
+      const btn = document.getElementById("toggleCompletedCatsBtn");
+      if (!btn) return;
+      const completedDetails = Array.from(document.querySelectorAll("#checklistGrid .check-cat-details.is-complete"));
+      if (!completedDetails.length) {
+        btn.style.display = "none";
+        return;
+      }
+      btn.style.display = "";
+      const anyOpen = completedDetails.some(el => el.open);
+      btn.textContent = anyOpen ? "Collapse Completed" : "Expand Completed";
+    }
+
     function renderChecklist() {
       const grid = document.getElementById("checklistGrid");
       const presetKey = (typeof currentPreset !== "undefined" && PRESET_CHECKLIST_EXTRAS[currentPreset]) ? currentPreset : "southwest";
@@ -3383,11 +3499,23 @@
         const visibleItems = roadModeActive
           ? cat.items.filter(item => !checkedState[item.id])
           : cat.items;
+        let catDone = 0;
         cat.items.forEach(item => {
           total++;
-          if (checkedState[item.id]) done++;
+          if (checkedState[item.id]) {
+            done++;
+            catDone++;
+          }
         });
         if (roadModeActive && visibleItems.length === 0) return "";
+        const isRoutePrep = cat.title.startsWith("Route-Specific Prep");
+        const isComplete = cat.items.length > 0 && catDone === cat.items.length;
+        const catKey = slugChecklistCat(cat.title);
+        const hasOverride = Object.prototype.hasOwnProperty.call(checklistCatOverrides, catKey);
+        const isOpen = isRoutePrep
+          ? (hasOverride ? Boolean(checklistCatOverrides[catKey]) : true)
+          : (hasOverride ? Boolean(checklistCatOverrides[catKey]) : !isComplete);
+
         const itemsHtml = visibleItems.map(item => {
           const isChecked = Boolean(checkedState[item.id]);
           return `
@@ -3401,15 +3529,24 @@
           `<a href="${l.url}" target="_blank" rel="noopener">${l.label} &nearr;</a>`
         ).join("");
         return `
-          <div class="check-cat">
-            <h3>${cat.title}</h3>
-            ${itemsHtml}
-            <div class="check-links">${linksHtml}</div>
-          </div>
+          <details class="check-cat check-cat-details ${isComplete ? "is-complete" : ""}" data-cat-key="${catKey}" ${isOpen ? "open" : ""} ontoggle="setChecklistCatOpen('${catKey}', this.open, ${isComplete})">
+            <summary class="check-cat-summary">
+              <h3>${cat.title}</h3>
+              <span class="check-cat-meta">
+                <span>${catDone}/${cat.items.length}</span>
+                <span class="check-cat-chevron" aria-hidden="true">&#9662;</span>
+              </span>
+            </summary>
+            <div class="check-cat-body">
+              ${itemsHtml}
+              <div class="check-links">${linksHtml}</div>
+            </div>
+          </details>
         `;
       }).join("");
       grid.innerHTML = catsHtml || `<div class="check-cat"><h3>All Checklist Items Done</h3><p style="color:var(--muted);font-size:0.9rem;">Every item in this checklist is checked off.</p></div>`;
       document.getElementById("checkProgress").textContent = `${done} / ${total} Completed`;
+      updateCompletedCatsButtonLabel();
       renderRoadModeBar();
     }
 
