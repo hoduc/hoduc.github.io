@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-29",
+        "text": "Consolidate benchmark exclusion notes (v49-v32)"
+      },
+      {
+        "date": "2026-12-29",
         "text": "Make checklist categories collapsible and bump SW cache (v49-v31)"
       },
       {
