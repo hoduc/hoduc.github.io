@@ -3624,18 +3624,27 @@
         const data = decodeStateFromHash(encoded);
         if (!data || typeof data !== "object") return false;
 
-        if (data.preset && typeof PRESETS === "object" && PRESETS[data.preset]) {
+        const hasValidPreset = Boolean(data.preset && typeof PRESETS === "object" && PRESETS[data.preset]);
+        const hasValidStops = Array.isArray(data.stops) && data.stops.length >= 2;
+        let usedFreshPresetStops = false;
+
+        if (hasValidPreset) {
           currentPreset = data.preset;
           safeSetStorage("roadtrip_plan_preset_v1", currentPreset);
           const sel = document.getElementById("routeSelect");
           if (sel) sel.value = currentPreset;
         }
-        if (Array.isArray(data.stops) && data.stops.length >= 2) {
+        if (hasValidStops) {
           stops = data.stops.map(st => ({
             ...st,
             lodging: typeof normalizeLodging === "function" ? normalizeLodging(st.lodging) : st.lodging
           }));
           safeSetStorage("roadtrip_plan_stops_v2", JSON.stringify(stops));
+        } else if (hasValidPreset && typeof normalizeStops === "function") {
+          // Guard against partial #plan= links inheriting stale stops from localStorage
+          stops = normalizeStops(currentPreset);
+          safeSetStorage("roadtrip_plan_stops_v2", JSON.stringify(stops));
+          usedFreshPresetStops = true;
         }
         if (data.logistics && typeof data.logistics === "object") {
           safeSetStorage("roadtrip_logistics_v1", JSON.stringify(data.logistics));
@@ -3671,6 +3680,9 @@
             setEmergencyStatus("Loaded shared trip plan from link!");
           }
         }, 120);
+        if (usedFreshPresetStops && typeof setEmergencyStatus === "function") {
+          setEmergencyStatus(`Loaded "${currentPreset}" preset with default stops (partial share link had no stops; stale saved stops cleared).`);
+        }
         return true;
       } catch (err) {
         console.error("[plan-hash] loadPlanFromUrlHash failed:", err);

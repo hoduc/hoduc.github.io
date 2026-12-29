@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-28",
+        "text": "Guard partial #plan= links against stale stops (v49-v30)"
+      },
+      {
+        "date": "2026-12-28",
         "text": "Declutter nav bar, add Map Tools popover, sync #tab hash (v49-29)"
       },
       {
