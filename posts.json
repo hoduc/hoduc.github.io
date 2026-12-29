@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-29",
+        "text": "Use progressive disclosure for stop cards (v49-v34)"
+      },
+      {
+        "date": "2026-12-29",
         "text": "Consolidate benchmark exclusion notes (v49-v32)"
       },
       {

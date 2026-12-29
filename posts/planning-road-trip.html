@@ -1515,6 +1515,53 @@
       opacity: 0.8;
     }
 
+  
+    /* --- Progressive Stop Cards (v49-v33) --- */
+    .stop-item-details {
+      padding: 0;
+      overflow: hidden;
+    }
+    .stop-item-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px;
+      display: block;
+    }
+    .stop-item-summary::-webkit-details-marker {
+      display: none;
+    }
+    .stop-item-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .stop-item-chev {
+      font-size: 0.78rem;
+      color: var(--accent, #38bdf8);
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+    .stop-item-details:not([open]) .stop-item-chev {
+      transform: rotate(-90deg);
+    }
+    .stop-item-body {
+      padding: 0 10px 10px;
+      border-top: 1px dashed var(--border, #334155);
+      padding-top: 8px;
+    }
+    .stop-item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .stop-item-actions button {
+      font-size: 0.76rem;
+      padding: 4px 8px;
+    }
+
   </style>
   <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#0f172a">
@@ -2992,28 +3039,59 @@
             </div>
           </div>
         `;
-        const div = document.createElement("div");
-        div.className = "stop-item";
-        div.innerHTML = `
-          <div class="stop-top"><span>${s.name}</span><span class="day-tag">Day ${s.day}</span></div>
-          <div>${badgeHtml}</div>
-          ${legHtml}
-          <div class="stop-notes">${s.notes || ""}</div>
-          ${lodgingSummaryHtml}${cancelWarnPill}
-          ${lodgingEditorHtml}
+        const details = document.createElement("details");
+        details.className = "stop-item stop-item-details";
+        if (idx === 0) details.open = true;
+        details.innerHTML = `
+          <summary class="stop-item-summary">
+            <div class="stop-top">
+              <span>${s.name}</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <span class="day-tag">Day ${s.day}</span>
+                <span class="stop-item-chev" aria-hidden="true">&#9662;</span>
+              </span>
+            </div>
+            <div class="stop-item-meta-row">
+              <div class="stop-notes" style="margin:0;">${s.notes || ""}</div>
+              ${cancelWarnPill}
+            </div>
+          </summary>
+          <div class="stop-item-body">
+            <div>${badgeHtml}</div>
+            ${legHtml}
+            ${lodgingSummaryHtml}
+            <div class="stop-item-actions">
+              <button type="button" onclick="focusStopOnMap(event, ${idx})">Focus Map &amp; Links</button>
+            </div>
+            ${lodgingEditorHtml}
+          </div>
         `;
-        div.onclick = () => {
-          map.flyTo([s.lat, s.lng], 10, { duration: 0.7 });
-          markersGroup.eachLayer(m => {
-            const ll = m.getLatLng();
-            if (Math.abs(ll.lat - s.lat) < 0.0001 && Math.abs(ll.lng - s.lng) < 0.0001) m.openPopup();
+        details.addEventListener("toggle", () => {
+          document.querySelectorAll("#stopsList .stop-item-details").forEach(d => {
+            d.classList.toggle("active", d.open);
           });
-          openStopLinksPopout(guideIdx, s.day, s);
-        };
-        el.appendChild(div);
+          if (details.open) {
+            focusStopOnMap(null, idx);
+          }
+        });
+        el.appendChild(details);
       });
       renderLodgingRollup();
     }
+
+    function focusStopOnMap(ev, idx) {
+      if (ev) ev.stopPropagation();
+      const s = stops[idx];
+      if (!s || typeof map === "undefined" || !map) return;
+      const guideIdx = findGuideIndexForStop(s.name);
+      map.flyTo([s.lat, s.lng], 10, { duration: 0.7 });
+      markersGroup.eachLayer(m => {
+        const ll = m.getLatLng();
+        if (Math.abs(ll.lat - s.lat) < 0.0001 && Math.abs(ll.lng - s.lng) < 0.0001) m.openPopup();
+      });
+      openStopLinksPopout(guideIdx, s.day, s);
+    }
+
 
     function renderParkGuides() {
       const container = document.getElementById("parkCards");
