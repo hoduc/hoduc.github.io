@@ -1171,6 +1171,166 @@
       text-decoration: underline;
     }
 
+  
+    /* --- Layout Toggle & Tabbed Experience (v49-v26) --- */
+    .view-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border, #334155);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 18px 0 22px;
+    }
+    .tab-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted, #94a3b8);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: var(--text, #e2e8f0);
+      background: rgba(56, 189, 248, 0.1);
+    }
+    .tab-btn.active {
+      color: #0f172a;
+      background: var(--accent, #38bdf8);
+      border-color: var(--accent, #38bdf8);
+    }
+    .layout-toggle-btn {
+      background: transparent;
+      color: var(--text, #e2e8f0);
+      border: 1px solid var(--border, #334155);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .layout-toggle-btn:hover {
+      border-color: var(--accent, #38bdf8);
+      color: var(--accent, #38bdf8);
+    }
+    body.mode-tabbed [data-tab-panel] {
+      display: none !important;
+    }
+    body.mode-tabbed [data-tab-panel].tab-active {
+      display: block !important;
+    }
+    body.mode-scroll .tab-nav {
+      opacity: 0.55;
+    }
+
+  
+    /* --- Visual Benchmark Pill/Bar Card (v49-v27) --- */
+    .route-benchmark-box {
+      margin: 10px 0 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--border, #334155);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+    .bm-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bm-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .bm-title {
+      font-size: 0.84rem;
+      color: var(--muted, #94a3b8);
+      font-weight: 600;
+    }
+    .bm-total {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text, #f8fafc);
+    }
+    .bm-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent, #38bdf8);
+      white-space: nowrap;
+    }
+    .bm-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(51, 65, 85, 0.5);
+      gap: 2px;
+    }
+    .bm-seg {
+      height: 100%;
+      min-width: 4px;
+      transition: width 0.25s ease;
+    }
+    .bm-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .bm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border, #334155);
+      background: rgba(30, 41, 59, 0.75);
+      font-size: 0.78rem;
+      color: var(--text, #e2e8f0);
+      white-space: nowrap;
+    }
+    .bm-pill strong {
+      color: var(--text, #f8fafc);
+      font-weight: 600;
+    }
+    .bm-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .bm-note {
+      font-size: 0.76rem;
+      color: var(--muted, #94a3b8);
+      line-height: 1.35;
+    }
+
   </style>
   <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#0f172a">
@@ -1190,10 +1350,23 @@
           At minimum, we have national park stops to plan ahead for: checking seasonal weather, where to buy park passes or timed-entry tickets, what the landscape looks like, and suggested hotels or gateway bases.
         </p>
       </header>
+
+      <div class="view-bar" id="viewBar" role="region" aria-label="View layout controls">
+        <div class="tab-nav" id="tabNav" role="tablist" aria-label="Planner sections">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="route">Route &amp; Map</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="logistics">Logistics</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="budget">Budget</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="parks">Park Guides</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="checklist">Checklist</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="emergency">Emergency</button>
+        </div>
+        <button type="button" class="layout-toggle-btn" id="layoutToggleBtn" aria-pressed="true">View: Tabbed</button>
+      </div>
+
         <div class="print-handout-header">Printable Road-Trip Handout &mdash; Offline itinerary, budget summary, preplanning checklist, and emergency quick-card.</div>
     </article>
 
-    <section class="logistics-box" aria-label="Flight, Arrival & Rental Car Preplanning">
+    <section data-tab-panel="logistics" class="logistics-box" aria-label="Flight, Arrival & Rental Car Preplanning">
       <div class="logistics-head">
         <h2>Flight, Arrival &amp; Car Logistics (Saved in Browser)</h2>
         <span>Track open-jaw flights, jet-lag buffer day, and suitcase space</span>
@@ -1243,7 +1416,7 @@
       <div id="logisticsTip" class="logistics-note"></div>
     </section>
 
-    <section class="app-box" aria-label="Interactive Road Trip Map">
+    <section data-tab-panel="route" class="app-box" aria-label="Interactive Road Trip Map">
       <div class="app-toolbar">
         <h2>Plan with Gemini AI — Interactive 2-Week Route</h2>
         <div class="controls">
@@ -1266,7 +1439,7 @@
           <button id="editBtn">Edit Stops</button>
         </div>
       </div>
-      <div id="routeBenchmarkBox" class="route-benchmark-box" style="margin:8px 0 10px;padding:9px 12px;border:1px solid var(--border,#334155);border-radius:10px;background:rgba(15,23,42,0.55);font-size:0.86rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;"><strong>Est. Trip Benchmark:</strong> Loading baseline for selected route…</div>
+      <div id="routeBenchmarkBox" class="route-benchmark-box"><div class="bm-header"><span class="bm-title">Est. Trip Benchmark: Loading baseline for selected route…</span></div></div>
 
       <div class="app-grid">
         <div class="stops-col">
@@ -1300,7 +1473,7 @@
       </div>
     </section>
 
-    <section id="budget-section" class="budget-section" aria-label="Trip Budget, Fuel & Park Cost Estimator">
+    <section data-tab-panel="budget" id="budget-section" class="budget-section" aria-label="Trip Budget, Fuel & Park Cost Estimator">
       <div class="budget-head">
         <h2>Trip Budget, Fuel &amp; Park Cost Estimator</h2>
         <span id="budgetRouteInfo" style="font-size:0.82rem;color:var(--muted);">Calculated live from active route miles</span>
@@ -1376,7 +1549,7 @@
       </div>
     </section>
 
-    <section id="planningSection" class="planning-section" aria-label="National Park Preplanning & Related Links">
+    <section data-tab-panel="parks" id="planningSection" class="planning-section" aria-label="National Park Preplanning & Related Links">
       <div class="planning-head">
         <h2>National Park &amp; Launch Stop Preplanning Links</h2>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -1387,7 +1560,7 @@
       <div id="parkCards" class="park-cards" style="display:none;"></div>
     </section>
 
-    <section id="checklist-section" class="checklist-section" aria-label="Visiting Family Tourist Preplanning Checklist">
+    <section data-tab-panel="checklist" id="checklist-section" class="checklist-section" aria-label="Visiting Family Tourist Preplanning Checklist">
       <div class="checklist-head">
         <h2>Visiting Family Preplanning Checklist (Visa, Cards, Flights &amp; Pacing)</h2>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1400,7 +1573,7 @@
       <div id="checklistGrid" class="checklist-grid"></div>
     </section>
 
-    <section id="emergency-section" class="emergency-section" aria-label="Emergency, Health & Road-Side Quick-Card">
+    <section data-tab-panel="emergency" id="emergency-section" class="emergency-section" aria-label="Emergency, Health & Road-Side Quick-Card">
       <div class="emergency-head">
         <h2>Emergency, Health &amp; Road-Side Quick-Card</h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2798,16 +2971,42 @@
       const b = ROUTE_BENCHMARKS[key] || ROUTE_BENCHMARKS.southwest;
       const fmtUsd = (n) => "$" + Math.round(n).toLocaleString("en-US");
       const fmtPair = (pair) => `${fmtUsd(pair[0])}–${fmtUsd(pair[1])}`;
+      const avg = (pair) => (pair[0] + pair[1]) / 2;
       const totalLo = b.lodging[0] + b.food[0] + b.fuel[0] + b.tickets[0] + b.buffer[0];
       const totalHi = b.lodging[1] + b.food[1] + b.fuel[1] + b.tickets[1] + b.buffer[1];
       const ticketsLabel = b.ticketsNote ? `${fmtPair(b.tickets)} (${b.ticketsNote})` : fmtPair(b.tickets);
+
+      const segments = [
+        { label: "Lodging", value: avg(b.lodging), range: fmtPair(b.lodging), color: "#38bdf8" },
+        { label: "Food", value: avg(b.food), range: fmtPair(b.food), color: "#34d399" },
+        { label: "Fuel", value: avg(b.fuel), range: fmtPair(b.fuel), color: "#fbbf24" },
+        { label: "Tickets/Fees", value: avg(b.tickets), range: ticketsLabel, color: "#a78bfa" },
+        { label: "Buffer", value: avg(b.buffer), range: fmtPair(b.buffer), color: "#fb7185" }
+      ];
+      const avgTotal = segments.reduce((sum, s) => sum + s.value, 0) || 1;
+      const barHtml = segments.map(s => {
+        const pct = Math.max(2, (s.value / avgTotal) * 100);
+        return `<span class="bm-seg" style="width:${pct.toFixed(1)}%;background:${s.color};" title="${s.label}: ${s.range}"></span>`;
+      }).join("");
+      const pillsHtml = segments.map(s => `
+        <span class="bm-pill">
+          <span class="bm-dot" style="background:${s.color};"></span>
+          <span>${s.label}</span>
+          <strong>${s.range}</strong>
+        </span>
+      `).join("");
+
       box.innerHTML = `
-        <div>
-          <strong>Est. Trip Benchmark (${fmtUsd(totalLo)}–${fmtUsd(totalHi)}):</strong>
-          <span style="color:var(--muted,#94a3b8);">Lodging ${fmtPair(b.lodging)} · Food ${fmtPair(b.food)} · Fuel ${fmtPair(b.fuel)} · Tickets/Fees ${ticketsLabel} · Buffer ${fmtPair(b.buffer)}</span>
-          <div style="font-size:0.78rem;color:var(--muted,#94a3b8);margin-top:2px;">${b.note}</div>
+        <div class="bm-header">
+          <div class="bm-title-group">
+            <span class="bm-title">Est. Trip Benchmark</span>
+            <span class="bm-total">${fmtUsd(totalLo)}–${fmtUsd(totalHi)}</span>
+          </div>
+          <span class="bm-badge">Reconciled Est.</span>
         </div>
-        <span style="font-size:0.75rem;padding:2px 8px;border-radius:999px;border:1px solid var(--border,#334155);color:var(--accent,#38bdf8);white-space:nowrap;">Reconciled Est.</span>
+        <div class="bm-bar" aria-label="Proportional cost breakdown">${barHtml}</div>
+        <div class="bm-pills">${pillsHtml}</div>
+        <div class="bm-note">${b.note}</div>
       `;
     }
 
@@ -3954,6 +4153,73 @@
 </script>
 
     
+
+
+  <script>
+    (function initViewModeToggle() {
+      const MODE_KEY = "roadtrip_view_mode_v1";
+      const TAB_KEY = "roadtrip_active_tab_v1";
+      const panels = Array.from(document.querySelectorAll("[data-tab-panel]"));
+      const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+      const toggleBtn = document.getElementById("layoutToggleBtn");
+      if (!panels.length || !tabBtns.length || !toggleBtn) return;
+
+      let mode = localStorage.getItem(MODE_KEY) || "tabbed";
+      let activeTab = localStorage.getItem(TAB_KEY) || "route";
+
+      function applyMode(nextMode) {
+        mode = nextMode === "scroll" ? "scroll" : "tabbed";
+        document.body.classList.toggle("mode-tabbed", mode === "tabbed");
+        document.body.classList.toggle("mode-scroll", mode === "scroll");
+        toggleBtn.textContent = mode === "tabbed" ? "View: Tabbed" : "View: Long Scroll";
+        toggleBtn.setAttribute("aria-pressed", mode === "tabbed" ? "true" : "false");
+        localStorage.setItem(MODE_KEY, mode);
+        if (mode === "tabbed") {
+          setTab(activeTab, false);
+        } else {
+          panels.forEach(p => p.classList.add("tab-active"));
+        }
+        // Trigger map/canvas resize if switching back to route
+        window.dispatchEvent(new Event("resize"));
+      }
+
+      function setTab(tabName, switchToTabbed) {
+        if (!panels.some(p => p.getAttribute("data-tab-panel") === tabName)) {
+          tabName = "route";
+        }
+        activeTab = tabName;
+        localStorage.setItem(TAB_KEY, activeTab);
+        tabBtns.forEach(btn => {
+          const isActive = btn.getAttribute("data-tab") === activeTab;
+          btn.classList.toggle("active", isActive);
+          btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+        if (mode === "scroll") {
+          if (switchToTabbed) {
+            const target = panels.find(p => p.getAttribute("data-tab-panel") === activeTab);
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+          return;
+        }
+        panels.forEach(p => {
+          p.classList.toggle("tab-active", p.getAttribute("data-tab-panel") === activeTab);
+        });
+        if (activeTab === "route") {
+          window.dispatchEvent(new Event("resize"));
+        }
+      }
+
+      tabBtns.forEach(btn => {
+        btn.addEventListener("click", () => setTab(btn.getAttribute("data-tab"), true));
+      });
+
+      toggleBtn.addEventListener("click", () => {
+        applyMode(mode === "tabbed" ? "scroll" : "tabbed");
+      });
+
+      applyMode(mode);
+    })();
+  </script>
 
 </body>
 </html>

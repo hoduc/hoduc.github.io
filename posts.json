@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-28",
+        "text": "Add Tabbed Vs Long Scroll View toggle. UUpgrade benchmark card to pill/bar layout and bump SW cache (v49-v27)"
+      },
+      {
+        "date": "2026-12-28",
         "text": "Add route-specific checklist items per preset and bump SW cache (v49-v25)"
       },
       {
