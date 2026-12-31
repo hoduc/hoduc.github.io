@@ -1562,6 +1562,37 @@
       padding: 4px 8px;
     }
 
+  
+    /* --- Bulk Stop Expand/Collapse Controls (v49-v36) --- */
+    .stops-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 8px 0 6px;
+      flex-wrap: wrap;
+    }
+    .stops-toolbar-actions {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .stops-toolbar-btn {
+      font-size: 0.76rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border, #334155);
+      background: var(--panel-alt, #0b1220);
+      color: var(--text, #f1f5f9);
+      cursor: pointer;
+    }
+    .stops-toolbar-btn:hover {
+      border-color: var(--accent, #38bdf8);
+    }
+    .stops-toolbar-status {
+      font-size: 0.75rem;
+      color: var(--muted, #94a3b8);
+    }
+
   </style>
   <link rel="manifest" href="../manifest.json">
   <meta name="theme-color" content="#0f172a">
@@ -1695,6 +1726,13 @@
           </div>
           <div id="lodgingRollup" class="lodging-rollup" aria-label="Per-stop lodging cost summary"></div>
           <div id="lodgingWarnings" class="lodging-warnings" aria-live="polite"></div>
+          <div class="stops-toolbar" aria-label="Bulk stop card controls">
+            <span id="stopsExpandStatus" class="stops-toolbar-status">1 of stops expanded</span>
+            <div class="stops-toolbar-actions">
+              <button type="button" id="expandAllStopsBtn" class="stops-toolbar-btn" onclick="setAllStopsExpanded(true)">Expand all</button>
+              <button type="button" id="collapseAllStopsBtn" class="stops-toolbar-btn" onclick="setAllStopsExpanded(false)">Collapse all</button>
+            </div>
+          </div>
           <div id="stopsList" class="stops-list"></div>
         </div>
         <div id="map"></div>
@@ -3070,13 +3108,34 @@
           document.querySelectorAll("#stopsList .stop-item-details").forEach(d => {
             d.classList.toggle("active", d.open);
           });
-          if (details.open) {
+          updateStopsExpandStatus();
+          if (details.open && !suppressStopAutoFocus) {
             focusStopOnMap(null, idx);
           }
         });
         el.appendChild(details);
       });
       renderLodgingRollup();
+      updateStopsExpandStatus();
+    }
+    let suppressStopAutoFocus = false;
+    function updateStopsExpandStatus() {
+      const statusEl = document.getElementById("stopsExpandStatus");
+      const cards = Array.from(document.querySelectorAll("#stopsList .stop-item-details"));
+      if (!statusEl) return;
+      const total = cards.length;
+      const openCount = cards.filter(d => d.open).length;
+      statusEl.textContent = total ? `${openCount} of ${total} stops expanded` : "No stops";
+    }
+    function setAllStopsExpanded(expanded) {
+      const cards = Array.from(document.querySelectorAll("#stopsList .stop-item-details"));
+      suppressStopAutoFocus = true;
+      cards.forEach(d => {
+        d.open = Boolean(expanded);
+        d.classList.toggle("active", d.open);
+      });
+      setTimeout(() => { suppressStopAutoFocus = false; }, 0);
+      updateStopsExpandStatus();
     }
 
     function focusStopOnMap(ev, idx) {

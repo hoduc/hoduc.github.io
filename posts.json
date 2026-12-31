@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-30",
+        "text": "Add bulk stop expand/collapse controls and bump SW cache (v49-v36)"
+      },
+      {
+        "date": "2026-12-30",
         "text": "Refine index.html card hierarchy and bump SW cache (v49-v35)"
       },
       {
