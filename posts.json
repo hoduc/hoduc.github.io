@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-30",
+        "text": "Refine .post-meta layout and bump SW cache (v49-v37)"
+      },
+      {
+        "date": "2026-12-30",
         "text": "Add bulk stop expand/collapse controls and bump SW cache (v49-v36)"
       },
       {

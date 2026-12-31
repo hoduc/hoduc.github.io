@@ -114,10 +114,15 @@
 
 
     .post-meta {
-      font-size: 0.8rem;
-      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      line-height: 1.4;
       color: var(--accent-2);
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
     .post-title {
       font-size: 1.1rem;
@@ -255,7 +260,8 @@
             <pre class="post-changelog-tree">
 ├── 2026-12-30/
 │   ├── Refine index.html card hierarchy and bump SW cache (v49-v35)
-│   └── Add bulk stop expand/collapse controls and bump SW cache (v49-v36)
+│   ├── Add bulk stop expand/collapse controls and bump SW cache (v49-v36)
+│   └── Refine .post-meta layout and bump SW cache (v49-v37)
 ├── 2026-12-29/
 │   ├── Make checklist categories collapsible and bump SW cache (v49-v31)
 │   ├── Consolidate benchmark exclusion notes (v49-v32)
