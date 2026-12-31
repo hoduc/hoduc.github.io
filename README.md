@@ -27,3 +27,23 @@
   ```
 - **Trip-Ready Dry Run Audit (`#dryRunPanel`):** Client-side readiness check inside `posts/planning-road-trip.html` scoring lodging bookings, confirmation codes, cancellation cutoffs, multi-night coverage, emergency contacts, checklist completion, and offline/share-link readiness, with **Jump to First Issue** and **Copy Readiness Report** (plus clipboard fallback).
 - **PWA & Offline Map Polish (v49):** Added `manifest.json` (without PNG/SVG icon assets), manifest/theme links on `index.html` and `posts/planning-road-trip.html`, and `#offlineMapBox` pre-cache tracking integrated with `#dryRunPanel`.
+- `requirements.txt`: Python dependencies for local browser regression testing (`playwright`).
+- **Local Playwright Regression Tests (isolated `.venv`):** Create a local virtual environment (gitignored via `.gitignore`), install dependencies, fetch Chromium, serve the repo locally, and run the planner regression checks:
+* **Windows (PowerShell):**
+  ```powershell
+  py -m venv .venv
+  .venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+  playwright install chromium
+  py -m http.server 8000
+  py tests\test_planner_regression.py
+  ```
+* **macOS (zsh / bash):**
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  playwright install chromium
+  python3 -m http.server 8000
+  python3 tests/test_planner_regression.py
+  ```

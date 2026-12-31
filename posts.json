@@ -10,6 +10,10 @@
     "changelog": [
       {
         "date": "2026-12-31",
+        "text": "Polish print layout, add Playwright regression suite (tests 1-2), .venv setup, and bump SW cache (v49-v39)"
+      },
+      {
+        "date": "2026-12-31",
         "text": "Polish print layout and bump SW cache (v49-v38)"
       },
       {
