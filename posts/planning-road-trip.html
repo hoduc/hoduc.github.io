@@ -565,6 +565,8 @@
       .tile-status-pill,
       .road-mode-bar,
       .pace-bar,
+      .stops-toolbar,
+      .view-bar,
       .modal-backdrop,
       button,
       .check-links,
@@ -574,25 +576,22 @@
       /* Clean title block for the printed handout */
       header {
         display: block !important;
-        margin-bottom: 10pt !important;
-        padding-bottom: 8pt !important;
+        margin-bottom: 6pt !important;
+        padding-bottom: 6pt !important;
         border-bottom: 2px solid #111827 !important;
       }
       header h1 {
-        font-size: 17pt !important;
+        font-size: 16pt !important;
         color: #111827 !important;
-        margin: 0 0 4pt !important;
+        margin: 0 0 3pt !important;
       }
       header .meta, header p {
         color: #374151 !important;
-        font-size: 9.5pt !important;
+        font-size: 9pt !important;
         margin: 0 !important;
       }
       .print-handout-header {
-        display: block !important;
-        font-size: 8.5pt;
-        color: #4b5563;
-        margin-bottom: 10pt;
+        display: none !important;
       }
       .article {
         max-width: 100% !important;
@@ -627,9 +626,23 @@
         break-inside: avoid;
         page-break-inside: avoid;
       }
+      .logistics-box,
+      .app-box {
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+      }
       .stop-card {
         margin-bottom: 6pt !important;
         padding: 7pt 9pt !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+      }
+      details.stop-card > summary {
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+      }
+      details.stop-card:not([open]) > :not(summary) {
+        display: block !important;
       }
       .budget-summary {
         display: grid !important;
@@ -1603,7 +1616,7 @@
 
     <article>
       <header>
-        <div class="meta">Plan with Gemini AI &bull; Preplanning<span id="postCreatedDate"> &bull; Created 2026-12-12</span><span id="postUpdatedDate"> &bull; Last updated 2026-12-30</span></div>
+        <div class="meta">Plan with Gemini AI &bull; Preplanning<span id="postCreatedDate"> &bull; Created 2026-12-12</span><span id="postUpdatedDate"> &bull; Last updated 2026-12-31</span></div>
         <h1>Plan with Gemini AI: 2-Week US Road Trip</h1>
         <p>
           Family visiting wanting to do a road trip or something — this is preplanning ideas and rough route options before locking anything in.
