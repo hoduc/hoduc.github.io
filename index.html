@@ -68,19 +68,22 @@
       background: rgba(15, 23, 42, 0.35);
     }
     .post-changelog-title {
-      font-size: 0.76rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
       color: var(--muted);
-      padding: 10px 18px;
+      opacity: 0.85;
+      padding: 8px 18px;
       cursor: pointer;
       user-select: none;
       list-style: none;
       display: flex;
       align-items: center;
       gap: 6px;
-      transition: color 0.15s;
+      transition: color 0.15s, opacity 0.15s;
+    }
+    .post-changelog-title:hover {
+      opacity: 1;
     }
     .post-changelog-title::-webkit-details-marker {
       display: none;
@@ -250,6 +253,7 @@
           <details class="post-changelog" aria-label="Post Changelog">
             <summary class="post-changelog-title">Changelog (7 updates)</summary>
             <pre class="post-changelog-tree">
+├── 2026-12-30: Refine index.html card hierarchy and bump SW cache (v49-v35)
 ├── 2026-12-29/
 │   ├── Make checklist categories collapsible and bump SW cache (v49-v31)
 │   ├── Consolidate benchmark exclusion notes (v49-v32)

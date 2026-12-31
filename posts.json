@@ -6,8 +6,12 @@
     "summary": "Family visiting wanting to do a road trip or something \u2014 preplanning route, national park stops, weather, tickets, and hotel ideas.",
     "url": "posts/planning-road-trip.html",
     "created": "2026-12-12",
-    "updated": "2026-12-29",
+    "updated": "2026-12-30",
     "changelog": [
+      {
+        "date": "2026-12-30",
+        "text": "Refine index.html card hierarchy and bump SW cache (v49-v35)"
+      },
       {
         "date": "2026-12-29",
         "text": "Use progressive disclosure for stop cards (v49-v34)"
