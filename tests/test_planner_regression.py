@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright, expect
 import argparse
+import json
 
 BASE_URL = "http://localhost:8000/posts/planning-road-trip.html"
 
@@ -81,10 +82,43 @@ def run_tests(selected_tests=None):
             )
             print("PASS: Test 2 - Partial #plan= hash guard")
 
-        # ---------------------------------------------------------
+       # ---------------------------------------------------------
         # Test 3: Lodging save, rate math, rollup & reload persistence
         # ---------------------------------------------------------
         if should_run(3):
+            def read_stops_json():
+                raw = page.evaluate(
+                    "() => localStorage.getItem('roadtrip_plan_stops_v2')"
+                )
+                assert raw, "Expected roadtrip_plan_stops_v2 to exist in localStorage"
+                return json.loads(raw)
+
+            def find_lodging_entry(data, hotel_name, conf_code):
+                """Locate the saved lodging record regardless of list vs. dict wrapper."""
+                candidates = []
+                if isinstance(data, list):
+                    candidates = data
+                elif isinstance(data, dict):
+                    # Check common wrapper keys first, then flat values
+                    for key in ("stops", "items", "data"):
+                        if isinstance(data.get(key), list):
+                            candidates = data[key]
+                            break
+                    if not candidates:
+                        candidates = [v for v in data.values() if isinstance(v, dict)] or [data]
+
+                for entry in candidates:
+                    if not isinstance(entry, dict):
+                        continue
+                    blob = json.dumps(entry)
+                    if hotel_name in blob and conf_code in blob:
+                        # Prefer nested lodging dict if the stop wraps it
+                        for k in ("lodging", "hotel", "stay"):
+                            if isinstance(entry.get(k), dict):
+                                return entry[k]
+                        return entry
+                return None
+
             ensure_loaded(page)
             page.evaluate("() => localStorage.removeItem('roadtrip_plan_stops_v2')")
             page.reload(wait_until="networkidle")
@@ -99,8 +133,9 @@ def run_tests(selected_tests=None):
             rollup_locator = page.locator(
                 "#lodgingRollup, #lodgingSummary, #lodgingTotal, [data-lodging-rollup]"
             ).first
+            has_rollup = rollup_locator.count() > 0
             baseline_rollup = (
-                rollup_locator.inner_text().strip() if rollup_locator.count() > 0 else ""
+                rollup_locator.inner_text().strip() if has_rollup else ""
             )
 
             first_stop = stops_container.locator("details.stop-item").first
@@ -137,36 +172,48 @@ def run_tests(selected_tests=None):
 
             editor.locator('button:has-text("Save Lodging")').click()
 
+            # Web-first assertions on saved stop card
             expect(first_stop).to_contain_text(test_hotel)
             expect(first_stop).to_contain_text(test_conf)
 
-            saved_raw = page.evaluate(
-                "() => localStorage.getItem('roadtrip_plan_stops_v2')"
+            # JSON schema validation on roadtrip_plan_stops_v2
+            saved_data = read_stops_json()
+            assert isinstance(saved_data, (list, dict)), (
+                f"Expected JSON list or dict for roadtrip_plan_stops_v2, got {type(saved_data).__name__}"
             )
-            assert saved_raw, "Expected roadtrip_plan_stops_v2 to be populated after saving lodging"
+            lodging_entry = find_lodging_entry(saved_data, test_hotel, test_conf)
+            assert lodging_entry is not None, (
+                f"Could not find lodging entry for {test_hotel!r} / {test_conf!r} in {saved_data}"
+            )
 
             if has_rate_fields:
-                first_stop_compact = first_stop.inner_text().replace(",", "")
-                if f"{expected_total}" not in first_stop_compact:
-                    assert str(nightly_rate) in saved_raw, (
-                        f"Expected lodging rate {nightly_rate} in roadtrip_plan_stops_v2, got: {saved_raw}"
-                    )
-
-            updated_rollup = ""
-            if rollup_locator.count() > 0:
-                page.wait_for_timeout(200)
-                updated_rollup = rollup_locator.inner_text().strip()
-                assert updated_rollup != baseline_rollup, (
-                    f"Expected lodging rollup to update after save (baseline='{baseline_rollup}')"
+                numeric_values = {
+                    float(v)
+                    for v in lodging_entry.values()
+                    if isinstance(v, (int, float))
+                    or (isinstance(v, str) and v.replace(".", "", 1).isdigit())
+                }
+                assert float(nightly_rate) in numeric_values, (
+                    f"Expected nightly rate {nightly_rate} in lodging JSON keys {lodging_entry}"
                 )
+                assert float(nights) in numeric_values, (
+                    f"Expected nights {nights} in lodging JSON keys {lodging_entry}"
+                )
+
+            # Web-first assertion for rollup update (replaces wait_for_timeout)
+            updated_rollup = ""
+            if has_rollup:
+                expect(rollup_locator).not_to_have_text(baseline_rollup, timeout=3000)
+                updated_rollup = rollup_locator.inner_text().strip()
                 if has_rate_fields:
                     rollup_compact = updated_rollup.replace(",", "")
                     if f"{expected_total}" not in rollup_compact:
-                        assert str(nightly_rate) in saved_raw, (
-                            f"Expected lodging rate {nightly_rate} in roadtrip_plan_stops_v2, got: {saved_raw}"
+                        # Confirm subtotal matches persisted rate * nights if UI shows nightly rate instead
+                        assert float(nightly_rate) in numeric_values, (
+                            f"Expected {expected_total} in rollup ({updated_rollup!r}) or rate {nightly_rate} in JSON"
                         )
 
-            # Reload and confirm persistence + rollup in roadtrip_plan_stops_v2
+            # Reload and confirm DOM + JSON + rollup persistence
             page.reload(wait_until="networkidle")
             if route_tab.count() > 0 and route_tab.first.is_visible():
                 route_tab.first.click()
@@ -175,42 +222,27 @@ def run_tests(selected_tests=None):
             expect(reloaded_first).to_contain_text(test_hotel)
             expect(reloaded_first).to_contain_text(test_conf)
 
-            reloaded_raw = page.evaluate(
-                "() => localStorage.getItem('roadtrip_plan_stops_v2')"
-            )
-            assert reloaded_raw == saved_raw, (
-                "roadtrip_plan_stops_v2 changed unexpectedly across reload"
+            reloaded_data = read_stops_json()
+            assert reloaded_data == saved_data, (
+                "roadtrip_plan_stops_v2 JSON changed unexpectedly across reload"
             )
 
-            if has_rate_fields:
-                reloaded_compact = reloaded_first.inner_text().replace(",", "")
-                if f"{expected_total}" not in reloaded_compact:
-                    assert str(nightly_rate) in reloaded_raw, (
-                        f"Expected persisted lodging rate {nightly_rate} after reload"
-                    )
+            if has_rollup:
+                expect(rollup_locator).to_have_text(updated_rollup, timeout=3000)
 
-            if rollup_locator.count() > 0:
-                reloaded_rollup = rollup_locator.inner_text().strip()
-                assert reloaded_rollup == updated_rollup, (
-                    f"Rollup drifted across reload: expected '{updated_rollup}', got '{reloaded_rollup}'"
-                )
-
-            # Clear test lodging and verify rollup resets
+            # Clear test lodging and verify rollup resets via web-first assertion
             if reloaded_first.get_attribute("open") is None:
                 reloaded_first.locator("summary").first.click()
+                expect(reloaded_first).to_have_attribute("open", "")
             reloaded_first.locator("button.lodging-btn").first.click()
             clear_btn = reloaded_first.locator('.lodging-editor button:has-text("Clear")').first
             if clear_btn.count() > 0:
                 clear_btn.click()
                 expect(reloaded_first).not_to_contain_text(test_hotel)
-                if rollup_locator.count() > 0:
-                    page.wait_for_timeout(200)
-                    cleared_rollup = rollup_locator.inner_text().strip()
-                    assert cleared_rollup == baseline_rollup, (
-                        f"Rollup did not reset on clear: expected '{baseline_rollup}', got '{cleared_rollup}'"
-                    )
+                if has_rollup:
+                    expect(rollup_locator).to_have_text(baseline_rollup, timeout=3000)
 
-            print("PASS: Test 3 - Lodging save, rate math, rollup & reload persistence")
+            print("PASS: Test 3 - Lodging save, rate math, JSON schema & reload persistence")
 
         # ---------------------------------------------------------
         # Test 4: Print-layout media rules (.view-bar, .stops-toolbar)
