@@ -6,8 +6,12 @@
     "summary": "Family visiting wanting to do a road trip or something \u2014 preplanning route, national park stops, weather, tickets, and hotel ideas.",
     "url": "posts/planning-road-trip.html",
     "created": "2026-12-12",
-    "updated": "2026-12-31",
+    "updated": "2027-01-01",
     "changelog": [
+      {
+        "date": "2027-01-01",
+        "text": "fix(road-trip): increase mobile .lodging-btn tap target to 36px min-height"
+      },
       {
         "date": "2026-12-31",
         "text": "Polish print layout and bump SW cache (v49-v38)"
