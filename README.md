@@ -47,3 +47,36 @@
   python3 -m http.server 8000
   python3 tests/test_planner_regression.py
   ```
+
+## Planner Regression Tests (`run_tests.py`)
+
+The cross-platform runner `run_tests.py` manages the local `http.server` lifecycle, resolves `.venv` across Windows and macOS, runs `tests/test_planner_regression.py`, and tears down the server in a `finally` block.
+
+### Windows (PowerShell)
+```powershell
+# Full regression suite
+.\.venv\Scripts\python.exe .\run_tests.py
+
+# Single test (e.g., Test 3 or Test 5)
+.\.venv\Scripts\python.exe .\run_tests.py --test 3
+
+# Stream http.server logs while debugging
+.\.venv\Scripts\python.exe .\run_tests.py --test 5 --verbose
+
+# Custom port if 8000 is occupied
+.\.venv\Scripts\python.exe .\run_tests.py --port 8080
+```
+
+### Nac IS
+
+# Full regression suite
+.venv/bin/python run_tests.py
+
+# Single test (e.g., Test 3 or Test 5)
+.venv/bin/python run_tests.py --test 3
+
+# Stream http.server logs while debugging
+.venv/bin/python run_tests.py --test 5 --verbose
+
+# Custom port if 8000 is occupied
+.venv/bin/python run_tests.py --port 8080

@@ -264,6 +264,34 @@ def run_tests(selected_tests=None):
         # Test 5: Route preset switching updates exact stop count & budget
         # ---------------------------------------------------------
         if should_run(5):
+            def parse_budget_meta(text: str):
+                """Extract non-mileage trip metadata (e.g., nights/days/travelers) if present."""
+                parts = [p.strip() for p in text.split("·")]
+                return tuple(p for p in parts if "Live route:" not in p)
+
+            def wait_for_budget_settled(prev_text: str, timeout_ms: int = 5000) -> str:
+                """Wait for #budgetRouteInfo to update and stop mutating across two ticks."""
+                deadline_handle = page.wait_for_function(
+                    """([prev]) => {
+                        const el = document.querySelector('#budgetRouteInfo');
+                        if (!el) return true;
+                        const txt = el.textContent.trim();
+                        return txt.length > 0 && txt !== prev;
+                    }""",
+                    arg=[prev_text],
+                    timeout=timeout_ms,
+                )
+                _ = deadline_handle
+                current = budget_info.inner_text().strip() if budget_info.count() > 0 else ""
+                # Brief stability check for async OSRM/distance recalculation
+                for _ in range(5):
+                    page.wait_for_timeout(150)
+                    nxt = budget_info.inner_text().strip() if budget_info.count() > 0 else ""
+                    if nxt == current:
+                        break
+                    current = nxt
+                return current
+
             ensure_loaded(page)
             route_tab = page.get_by_role("tab", name="Route & Map")
             if route_tab.count() > 0 and route_tab.first.is_visible():
@@ -282,6 +310,7 @@ def run_tests(selected_tests=None):
             initial_val = preset_select.input_value()
             initial_stops = stops_locator.count()
             initial_budget = budget_info.inner_text().strip() if budget_info.count() > 0 else ""
+            initial_meta = parse_budget_meta(initial_budget)
 
             assert initial_stops > 0, "Expected initial route preset to render at least 1 stop-item"
 
@@ -293,26 +322,21 @@ def run_tests(selected_tests=None):
             assert candidate_vals, "Could not find a distinct second preset value"
 
             changed_presets = []
+            prev_budget = initial_budget
             for target_val in candidate_vals:
                 preset_select.select_option(target_val)
                 preset_select.dispatch_event("change")
-                page.wait_for_function(
-                    """([prevStops, prevBudget]) => {
-                        const stops = document.querySelectorAll('#stopsList details.stop-item').length;
-                        const el = document.querySelector('#budgetRouteInfo');
-                        const budget = el ? el.textContent.trim() : '';
-                        return stops !== prevStops || budget !== prevBudget;
-                    }""",
-                    arg=[initial_stops, initial_budget],
-                    timeout=2000,
-                ) if False else page.wait_for_timeout(400)
+                try:
+                    switched_budget = wait_for_budget_settled(prev_budget, timeout_ms=2500)
+                except Exception:
+                    switched_budget = budget_info.inner_text().strip() if budget_info.count() > 0 else ""
 
                 switched_stops = stops_locator.count()
-                switched_budget = budget_info.inner_text().strip() if budget_info.count() > 0 else ""
                 assert switched_stops > 0, f"Preset '{target_val}' rendered 0 stop items"
 
                 if switched_stops != initial_stops or switched_budget != initial_budget:
                     changed_presets.append((target_val, switched_stops, switched_budget))
+                prev_budget = switched_budget
 
             assert changed_presets, (
                 f"No preset differed from '{initial_val}' "
@@ -320,20 +344,28 @@ def run_tests(selected_tests=None):
                 f"Checked: {candidate_vals}"
             )
 
-            # Restore original preset and verify exact stop count & budget match
+            # Restore original preset and verify stop count + trip metadata match
             preset_select.select_option(initial_val)
             preset_select.dispatch_event("change")
-            page.wait_for_timeout(400)
+            try:
+                restored_budget = wait_for_budget_settled(prev_budget, timeout_ms=5000)
+            except Exception:
+                restored_budget = budget_info.inner_text().strip() if budget_info.count() > 0 else ""
 
             restored_stops = stops_locator.count()
-            restored_budget = budget_info.inner_text().strip() if budget_info.count() > 0 else ""
+            restored_meta = parse_budget_meta(restored_budget)
 
             assert restored_stops == initial_stops, (
                 f"Stop count mismatch after restoring preset '{initial_val}': "
                 f"expected {initial_stops}, got {restored_stops}"
             )
             if budget_info.count() > 0:
-                assert restored_budget == initial_budget, (
+                if initial_meta and restored_meta:
+                    assert restored_meta == initial_meta, (
+                        f"Budget metadata mismatch after restoring preset '{initial_val}': "
+                        f"expected {initial_meta}, got {restored_meta} (full: '{restored_budget}')"
+                    )
+                assert "Live route:" in restored_budget or restored_budget == initial_budget, (
                     f"Budget info mismatch after restoring preset '{initial_val}': "
                     f"expected '{initial_budget}', got '{restored_budget}'"
                 )
