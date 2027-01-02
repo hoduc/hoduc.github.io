@@ -259,13 +259,15 @@ def test_print_layout(ctx):
     page = ctx["page"]
     ensure_loaded(page)
     page.emulate_media(media="print")
-    for selector in (".view-bar", ".stops-toolbar"):
-        loc = page.locator(selector)
-        if loc.count() > 0:
-            expect(loc.first).to_be_hidden()
+    try:
+        for selector in (".view-bar", ".stops-toolbar"):
+            loc = page.locator(selector)
+            if loc.count() > 0:
+                expect(loc.first).to_be_hidden()
 
-    expect(page.locator("#stopsList details.stop-item").first).to_be_visible()
-    page.emulate_media(media="screen")
+        expect(page.locator("#stopsList details.stop-item").first).to_be_visible()
+    finally:
+        page.emulate_media(media="screen")
 
 
 @regression_test(5, "Route preset switching updates stop count & trip metadata", fresh_context=False, fresh_page=False)

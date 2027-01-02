@@ -1,109 +1,214 @@
 import argparse
+import importlib.util
 import os
 import socket
-import subprocess
 import sys
 import threading
 import time
+from contextlib import contextmanager
+from dataclasses import dataclass
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import List, Optional
+
+from playwright.sync_api import sync_playwright
 
 
-def find_python(repo_root: Path) -> Path:
-    candidates = [
-        repo_root / ".venv" / "Scripts" / "python.exe",  # Windows
-        repo_root / ".venv" / "bin" / "python",         # macOS / Linux
-    ]
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate
-    return Path(sys.executable)
+@dataclass
+class TestResult:
+    test_id: int
+    title: str
+    status: str  # "PASS" | "FAIL" | "SKIP"
+    duration_s: float
+    detail: str = ""
 
 
-def wait_for_port(host: str, port: int, proc: subprocess.Popen, timeout_s: float = 5.0) -> None:
-    deadline = time.monotonic() + timeout_s
-    while time.monotonic() < deadline:
-        if proc.poll() is not None:
-            raise RuntimeError(
-                f"http.server exited early (code {proc.returncode}). Is port {port} already in use?"
-            )
-        try:
-            with socket.create_connection((host, port), timeout=0.25):
-                return
-        except OSError:
-            time.sleep(0.2)
-    raise TimeoutError(f"Timed out waiting for http.server on {host}:{port}")
+def load_regression_module(repo_root: Path):
+    module_path = repo_root / "tests" / "test_planner_regression.py"
+    if not module_path.exists():
+        raise FileNotFoundError(f"Could not find regression module at {module_path}")
+
+    spec = importlib.util.spec_from_file_location("test_planner_regression", module_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not create module spec for {module_path}")
+
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def stream_server_logs(pipe) -> None:
+def _is_port_open(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.25)
+        return sock.connect_ex((host, port)) == 0
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        # Suppress per-request HTTP spam during test runs.
+        pass
+
+
+@contextmanager
+def managed_static_server(root: Path, host: str = "127.0.0.1", port: int = 8000, verbose: bool = False):
+    if _is_port_open(host, port):
+        if verbose:
+            print(f"Reusing existing server on http://{host}:{port}")
+        yield False
+        return
+
+    handler = partial(QuietHandler if not verbose else SimpleHTTPRequestHandler, directory=str(root))
+    server = ThreadingHTTPServer((host, port), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    if verbose:
+        print(f"Started local static server on http://{host}:{port}")
     try:
-        for line in iter(pipe.readline, ""):
-            print(f"[http.server] {line.rstrip()}", flush=True)
+        yield True
     finally:
-        pipe.close()
+        server.shutdown()
+        server.server_close()
+        if verbose:
+            print(f"Stopped local static server on http://{host}:{port}")
+
+
+def _supports_color() -> bool:
+    if os.environ.get("NO_COLOR"):
+        return False
+    return sys.stdout.isatty()
+
+
+def _colorize(text: str, code: str, enabled: bool) -> str:
+    return f"\033[{code}m{text}\033[0m" if enabled else text
+
+
+def print_summary(results: List[TestResult]) -> None:
+    use_color = _supports_color()
+    passed = sum(1 for r in results if r.status == "PASS")
+    failed = [r for r in results if r.status == "FAIL"]
+    skipped = sum(1 for r in results if r.status == "SKIP")
+
+    line = "=" * 68
+    print(f"\n{line}")
+    print(
+        f"TEST SUMMARY: {passed} passed, {len(failed)} failed, "
+        f"{skipped} skipped ({len(results)} total)"
+    )
+    print(line)
+
+    for r in results:
+        if r.status == "PASS":
+            badge = _colorize("[PASS]", "92", use_color)
+        elif r.status == "FAIL":
+            badge = _colorize("[FAIL]", "91", use_color)
+        else:
+            badge = _colorize("[SKIP]", "93", use_color)
+
+        meta = f"{r.duration_s:.2f}s"
+        if r.detail:
+            meta = f"{meta} — {r.detail}"
+        print(f"  {badge} Test {r.test_id}: {r.title} ({meta})")
+
+    if failed:
+        ids = " ".join(str(r.test_id) for r in failed)
+        print("\nRe-run failed tests:")
+        print(f"  .\\.venv\\Scripts\\python.exe .\\run_tests.py --test {ids} --verbose")
+    print(line)
+
+
+def run_suite(
+    reg,
+    repo_root: Path,
+    selected_tests: Optional[List[int]] = None,
+    verbose: bool = False,
+    port: int = 8000,
+) -> List[TestResult]:
+    selected_set = set(selected_tests) if selected_tests else None
+    results: List[TestResult] = []
+
+    with managed_static_server(repo_root, host="127.0.0.1", port=port, verbose=verbose):
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context()
+            page = context.new_page()
+            ctx = {
+                "playwright": p,
+                "browser": browser,
+                "context": context,
+                "page": page,
+                "selected_tests": selected_set,
+            }
+
+            try:
+                for num in sorted(reg.TEST_REGISTRY.keys()):
+                    title, fn = reg.TEST_REGISTRY[num]
+
+                    if selected_set is not None and num not in selected_set:
+                        results.append(TestResult(num, title, "SKIP", 0.0, "filtered"))
+                        continue
+
+                    if verbose:
+                        print(f"\n--- Running Test {num}: {title} ---")
+
+                    start = time.perf_counter()
+                    try:
+                        fn(ctx)
+                        elapsed = time.perf_counter() - start
+                        results.append(TestResult(num, title, "PASS", elapsed))
+                    except Exception as exc:
+                        elapsed = time.perf_counter() - start
+                        msg = str(exc).splitlines()[0] if str(exc) else exc.__class__.__name__
+                        results.append(TestResult(num, title, "FAIL", elapsed, msg))
+                        if verbose:
+                            print(f"FAIL: Test {num} - {title}: {msg}")
+            finally:
+                browser.close()
+
+    return results
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run planner regression suite against local http.server.")
-    parser.add_argument("--test", type=int, default=0, help="Run a single test number (e.g., 3)")
-    parser.add_argument("--port", type=int, default=8000, help="Local server port (default: 8000)")
+    repo_root = Path(__file__).resolve().parent
+    reg = load_regression_module(repo_root)
+
+    parser = argparse.ArgumentParser(
+        description="Run Playwright regression tests for posts/planning-road-trip.html"
+    )
+    parser.add_argument(
+        "--test",
+        type=int,
+        nargs="+",
+        choices=sorted(reg.TEST_REGISTRY.keys()),
+        help="Run only specific test number(s), e.g. --test 3 or --test 3 5",
+    )
     parser.add_argument(
         "--verbose",
         action="store_true",
-        help="Stream http.server stdout/stderr logs while tests run",
+        help="Print per-test start/failure headers and server lifecycle logs",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Local static server port (default: 8000)",
     )
     args = parser.parse_args()
 
-    repo_root = Path(__file__).resolve().parent
-    python_exe = find_python(repo_root)
-    test_script = repo_root / "tests" / "test_planner_regression.py"
-
-    if args.verbose:
-        server_kwargs = {
-            "cwd": str(repo_root),
-            "stdout": subprocess.PIPE,
-            "stderr": subprocess.STDOUT,
-            "text": True,
-            "bufsize": 1,
-        }
-    else:
-        server_kwargs = {
-            "cwd": str(repo_root),
-            "stdout": subprocess.DEVNULL,
-            "stderr": subprocess.DEVNULL,
-        }
-
-    if os.name == "nt":
-        server_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
-
-    server = subprocess.Popen(
-        [str(python_exe), "-m", "http.server", str(args.port)],
-        **server_kwargs,
-    )
-
-    log_thread = None
-    if args.verbose and server.stdout is not None:
-        log_thread = threading.Thread(target=stream_server_logs, args=(server.stdout,), daemon=True)
-        log_thread.start()
-
-    exit_code = 1
+    results: List[TestResult] = []
     try:
-        wait_for_port("127.0.0.1", args.port, server)
-        cmd = [str(python_exe), str(test_script)]
-        if args.test > 0:
-            cmd += ["--test", str(args.test)]
-        completed = subprocess.run(cmd, cwd=str(repo_root))
-        exit_code = completed.returncode
+        results = run_suite(
+            reg=reg,
+            repo_root=repo_root,
+            selected_tests=args.test,
+            verbose=args.verbose,
+            port=args.port,
+        )
     finally:
-        if server.poll() is None:
-            server.terminate()
-            try:
-                server.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                server.kill()
-        if log_thread is not None:
-            log_thread.join(timeout=1)
+        if results:
+            print_summary(results)
 
-    return exit_code
+    return 1 if any(r.status == "FAIL" for r in results) else 0
 
 
 if __name__ == "__main__":
