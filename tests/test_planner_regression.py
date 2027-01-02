@@ -274,7 +274,10 @@ def test_preset_switch_and_restore(ctx):
 
     def parse_budget_meta(text: str):
         parts = [p.strip() for p in text.split("·")]
-        return tuple(p for p in parts if "Live route:" not in p)
+        return tuple(
+            p for p in parts
+            if p and "Live route:" not in p and "loading" not in p.lower()
+        )
 
     def wait_for_budget_settled(prev_text: str, timeout_ms: int = 5000) -> str:
         page.wait_for_function(
@@ -420,6 +423,75 @@ def test_lodging_edge_cases(ctx):
     if has_rollup and clear_btn.count() > 0:
         expect(rollup_locator).to_have_text(baseline_rollup, timeout=3000)
 
+
+@regression_test(7, "Mobile viewport layout & no horizontal overflow", fresh_context=True)
+def test_mobile_viewport_layout(ctx):
+    """Verify key planner controls render cleanly on mobile viewports without horizontal overflow."""
+    page = ctx["page"]
+    viewports = (
+        ("iPhone SE", {"width": 375, "height": 667}),
+        ("Pixel / Standard Mobile", {"width": 390, "height": 844}),
+        ("Large Mobile", {"width": 430, "height": 932}),
+    )
+
+    for label, viewport in viewports:
+        page.set_viewport_size(viewport)
+        ensure_loaded(page)
+        open_route_tab_if_visible(page)
+
+        metrics = page.evaluate(
+            """() => {
+                const doc = document.documentElement;
+                const body = document.body;
+                const overflowX = Math.max(
+                    doc.scrollWidth - doc.clientWidth,
+                    body ? body.scrollWidth - body.clientWidth : 0
+                );
+
+                const offenders = [];
+                const vw = window.innerWidth;
+                for (const el of document.querySelectorAll('body *')) {
+                    const style = window.getComputedStyle(el);
+                    if (style.display === 'none' || style.visibility === 'hidden') continue;
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width <= 0 || rect.height <= 0) continue;
+                    if (rect.right > vw + 1 || rect.left < -1) {
+                        offenders.push({
+                            tag: el.tagName.toLowerCase(),
+                            id: el.id || null,
+                            cls: el.className || null,
+                            left: Math.round(rect.left),
+                            right: Math.round(rect.right),
+                            vw,
+                        });
+                        if (offenders.length >= 5) break;
+                    }
+                }
+                return { overflowX, offenders };
+            }"""
+        )
+
+        assert metrics["overflowX"] <= 1, (
+            f"[{label} {viewport['width']}x{viewport['height']}] "
+            f"Horizontal overflow detected ({metrics['overflowX']}px): {metrics['offenders']}"
+        )
+
+        stops_container = page.locator("#stopsList")
+        expect(stops_container).to_be_visible(timeout=5000)
+
+        first_stop = stops_container.locator("details.stop-item").first
+        first_stop.wait_for(state="attached", timeout=5000)
+        if first_stop.get_attribute("open") is None:
+            first_stop.locator("summary").first.click()
+            expect(first_stop).to_have_attribute("open", "")
+
+        lodging_btn = first_stop.locator("button.lodging-btn").first
+        if lodging_btn.count() > 0:
+            expect(lodging_btn).to_be_visible()
+            box = lodging_btn.bounding_box()
+            assert box is not None and box["height"] >= 28, (
+                f"[{label}] Lodging button too small or off-screen: {box}"
+            )
 
 def parse_args():
     parser = argparse.ArgumentParser(
